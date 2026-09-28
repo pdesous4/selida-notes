@@ -13,6 +13,7 @@ interface SelidaAPI {
   importDeck: (request: ImportDeckRequest) => Promise<ImportDeckResult>
   readNotesFile: (notesPath: string) => Promise<string>
   writeNotesFile: (notesPath: string, markdown: string) => Promise<void>
+  saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array) => Promise<string>
   onFlushRequest: (callback: () => void) => () => void
   notifyFlushed: () => void
 }

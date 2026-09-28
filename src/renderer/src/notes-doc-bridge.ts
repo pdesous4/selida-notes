@@ -3,13 +3,28 @@ import type { NotesDocument, SlideNote } from '../../notes-format'
 import { toAssetUrl } from '../../shared/asset-url'
 import { joinPath } from './join-path'
 import type { SlideSectionAttrs } from './tiptap/slide-section'
+import type { NoteImageAttrs } from './tiptap/note-image'
 
-function textToParagraphs(text: string): JSONContent[] {
+const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(([^)]*)\)$/
+
+function textToContentNodes(text: string, coursePath: string): JSONContent[] {
   const lines = text.length > 0 ? text.split('\n') : ['']
-  return lines.map((line) => ({
-    type: 'paragraph',
-    content: line.length > 0 ? [{ type: 'text', text: line }] : []
-  }))
+
+  return lines.map((line) => {
+    const image = line.match(IMAGE_LINE_RE)
+    if (image) {
+      const [, alt, path] = image
+      return {
+        type: 'noteImage',
+        attrs: { path, alt, url: toAssetUrl(joinPath(coursePath, path)) } satisfies NoteImageAttrs
+      }
+    }
+
+    return {
+      type: 'paragraph',
+      content: line.length > 0 ? [{ type: 'text', text: line }] : []
+    }
+  })
 }
 
 function paragraphText(paragraph: JSONContent): string {
@@ -17,7 +32,15 @@ function paragraphText(paragraph: JSONContent): string {
 }
 
 function slideSectionNotesText(slideSection: JSONContent): string {
-  return (slideSection.content ?? []).map(paragraphText).join('\n')
+  return (slideSection.content ?? [])
+    .map((child) => {
+      if (child.type === 'noteImage') {
+        const attrs = child.attrs as NoteImageAttrs
+        return `![${attrs.alt}](${attrs.path})`
+      }
+      return paragraphText(child)
+    })
+    .join('\n')
 }
 
 export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: string): JSONContent {
@@ -33,7 +56,7 @@ export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: str
         imageUrl: toAssetUrl(joinPath(coursePath, slide.imagePath)),
         extractedText: slide.extractedText
       } satisfies SlideSectionAttrs,
-      content: textToParagraphs(slide.notes)
+      content: textToContentNodes(slide.notes, coursePath)
     }))
   }
 }

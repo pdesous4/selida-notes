@@ -2,7 +2,7 @@ import { ipcMain, dialog, BrowserWindow } from 'electron'
 import { promises as fs } from 'fs'
 import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
 import { importDeck } from './import-writer'
-import { readNotesFile, writeNotesFile } from './notes-writer'
+import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
 import type { LastOpenedDeck } from '../shared/deck'
 
@@ -62,5 +62,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('notes:writeFile', (_event, notesPath: string, markdown: string): Promise<void> =>
     writeNotesFile(notesPath, markdown)
+  )
+
+  ipcMain.handle(
+    'assets:saveSnip',
+    (_event, coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
+      saveSnipImage(coursePath, fileName, png)
   )
 }

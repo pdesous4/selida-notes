@@ -16,7 +16,7 @@ export interface SlideSectionAttrs {
 export const SlideSection = Node.create({
   name: 'slideSection',
   group: 'block',
-  content: 'paragraph+',
+  content: '(paragraph|noteImage)+',
   isolating: true,
   defining: true,
 

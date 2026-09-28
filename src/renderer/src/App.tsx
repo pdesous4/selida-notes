@@ -5,9 +5,14 @@ import { NotesEditor } from './NotesEditor'
 import { SlideViewer, type ViewerSlide } from './SlideViewer'
 import { goToSlideSection } from './tiptap/navigate'
 import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
-import { joinPath } from './join-path'
+import { joinPath, withoutExtension } from './join-path'
 import { toAssetUrl } from '../../shared/asset-url'
-import { parseNotesDocument, serializeNotesDocument } from '../../notes-format'
+import {
+  parseNotesDocument,
+  serializeNotesDocument,
+  sanitizeFileNamePart
+} from '../../notes-format'
+import type { NoteImageAttrs } from './tiptap/note-image'
 
 function baseName(filePath: string): string {
   return filePath.split(/[\\/]/).pop() ?? filePath
@@ -168,6 +173,30 @@ function App(): React.JSX.Element {
     if (editorRef.current) goToSlideSection(editorRef.current, page)
   }
 
+  async function handleSnip(png: Uint8Array): Promise<void> {
+    if (screen.kind !== 'editor') return
+    const editor = editorRef.current
+    if (!editor) return
+
+    const deckBaseName = sanitizeFileNamePart(withoutExtension(screen.deck))
+    const fileName = `${deckBaseName}-snip-${currentPage}-${Date.now()}.png`
+    const relativePath = await window.api.saveSnipImage(screen.coursePath, fileName, png)
+
+    goToSlideSection(editor, currentPage)
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'noteImage',
+        attrs: {
+          path: relativePath,
+          alt: `snip from slide ${currentPage}`,
+          url: toAssetUrl(joinPath(screen.coursePath, relativePath))
+        } satisfies NoteImageAttrs
+      })
+      .run()
+  }
+
   if (screen.kind === 'loading') {
     return (
       <div className="app-placeholder">
@@ -213,7 +242,12 @@ function App(): React.JSX.Element {
 
   return (
     <div className="editor-screen">
-      <SlideViewer slides={screen.slides} currentPage={currentPage} onNavigate={handleNavigate} />
+      <SlideViewer
+        slides={screen.slides}
+        currentPage={currentPage}
+        onNavigate={handleNavigate}
+        onSnip={handleSnip}
+      />
       <NotesEditor
         initialContent={screen.content}
         onReady={(editor) => {

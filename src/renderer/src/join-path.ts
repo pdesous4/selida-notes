@@ -5,3 +5,8 @@ export function joinPath(dir: string, relative: string): string {
   const normalizedRelative = relative.replace(/\//g, '\\')
   return `${normalizedDir}\\${normalizedRelative}`
 }
+
+export function withoutExtension(fileName: string): string {
+  const dotIndex = fileName.lastIndexOf('.')
+  return dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName
+}

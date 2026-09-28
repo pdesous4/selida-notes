@@ -3,6 +3,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { useEffect } from 'react'
 import type { JSONContent, Editor } from '@tiptap/core'
 import { SlideSection } from './tiptap/slide-section'
+import { NoteImage } from './tiptap/note-image'
 
 interface NotesEditorProps {
   initialContent: JSONContent
@@ -35,7 +36,8 @@ export function NotesEditor({
         horizontalRule: false,
         hardBreak: false
       }),
-      SlideSection
+      SlideSection,
+      NoteImage
     ],
     content: initialContent,
     onUpdate: onChange

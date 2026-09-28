@@ -21,6 +21,8 @@ const api = {
     ipcRenderer.invoke('notes:readFile', notesPath),
   writeNotesFile: (notesPath: string, markdown: string): Promise<void> =>
     ipcRenderer.invoke('notes:writeFile', notesPath, markdown),
+  saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
+    ipcRenderer.invoke('assets:saveSnip', coursePath, fileName, png),
   onFlushRequest: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     ipcRenderer.on('app:flush-before-close', listener)
