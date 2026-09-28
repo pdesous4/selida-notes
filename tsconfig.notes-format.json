@@ -1,0 +1,8 @@
+{
+  "extends": "@electron-toolkit/tsconfig/tsconfig.json",
+  "include": ["src/notes-format/**/*"],
+  "compilerOptions": {
+    "types": [],
+    "noImplicitAny": true
+  }
+}

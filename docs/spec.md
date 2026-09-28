@@ -55,23 +55,9 @@ Goal: something usable in a real lecture, and small enough to finish.
 
 Done means: the author can open a real lecture deck, take notes through a lecture, close the app, reopen it, and lose nothing.
 
-## Notes format (sketch, to be settled in slice 1)
+## Notes format
 
-Each course is a folder. Each deck gets a Markdown file, with images in an `assets` folder. Every slide section carries a small machine-readable link back to its slide, including a short text fingerprint so sections can be re-matched if a revised deck is imported later.
-
-```markdown
-<!-- slide: deck="week03.pdf" page=5 fp="a1b2c3" -->
-
-## Slide 5
-
-![slide 5](assets/week03-005.png)
-
-> Text extracted from the slide, as a quote block.
-
-My own notes about what the professor said.
-```
-
-The exact syntax is a draft. Version it (`selida: 1` in front matter) and document it as a schema in the repo, since other tools may want to read it.
+Settled for slice 1 and implemented in `src/notes-format/` (parse, serialize, fingerprint, file name sanitization, with unit tests). Full schema: `docs/notes-format.md`.
 
 ## Risks and notes
 

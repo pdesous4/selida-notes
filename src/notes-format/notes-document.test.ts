@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import type { NotesDocument } from './types'
+import { serializeNotesDocument } from './serialize'
+import { parseNotesDocument } from './parse'
+
+function sampleDoc(overrides: Partial<NotesDocument> = {}): NotesDocument {
+  return {
+    version: 1,
+    course: 'CS101',
+    deck: 'week03.pdf',
+    slides: [
+      {
+        page: 5,
+        fingerprint: 'a1b2c3',
+        imagePath: 'assets/week03-005.png',
+        imageAlt: 'slide 5',
+        extractedText: 'Text extracted from the slide, as a quote block.',
+        notes: 'My own notes about what the professor said.'
+      }
+    ],
+    ...overrides
+  }
+}
+
+describe('serializeNotesDocument', () => {
+  it('matches the documented schema sketch', () => {
+    const markdown = serializeNotesDocument(sampleDoc())
+
+    expect(markdown).toBe(
+      [
+        '---',
+        'selida: 1',
+        'course: CS101',
+        'deck: week03.pdf',
+        '---',
+        '',
+        '<!-- slide: page=5 fp="a1b2c3" -->',
+        '## Slide 5',
+        '',
+        '![slide 5](assets/week03-005.png)',
+        '',
+        '> Text extracted from the slide, as a quote block.',
+        '',
+        'My own notes about what the professor said.',
+        ''
+      ].join('\n')
+    )
+  })
+})
+
+describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
+  it('round-trips a single slide with notes', () => {
+    const doc = sampleDoc()
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips a slide with no notes yet', () => {
+    const doc = sampleDoc({
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'deadbeef',
+          imagePath: 'assets/week03-001.png',
+          imageAlt: 'slide 1',
+          extractedText: 'Title slide',
+          notes: ''
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips a slide with no extracted text', () => {
+    const doc = sampleDoc({
+      slides: [
+        {
+          page: 2,
+          fingerprint: 'cafef00d',
+          imagePath: 'assets/week03-002.png',
+          imageAlt: 'slide 2',
+          extractedText: '',
+          notes: 'A diagram-only slide.'
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips multi-line extracted text and notes', () => {
+    const doc = sampleDoc({
+      slides: [
+        {
+          page: 3,
+          fingerprint: '12345678',
+          imagePath: 'assets/week03-003.png',
+          imageAlt: 'slide 3',
+          extractedText: 'First bullet\nSecond bullet\nThird bullet',
+          notes: 'The professor emphasized this.\n\nAsked a question about edge cases.'
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips multiple slides in order', () => {
+    const doc = sampleDoc({
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'aaaaaaaa',
+          imagePath: 'assets/week03-001.png',
+          imageAlt: 'slide 1',
+          extractedText: 'Intro',
+          notes: ''
+        },
+        {
+          page: 2,
+          fingerprint: 'bbbbbbbb',
+          imagePath: 'assets/week03-002.png',
+          imageAlt: 'slide 2',
+          extractedText: 'Details',
+          notes: 'Some notes here.'
+        },
+        {
+          page: 3,
+          fingerprint: 'cccccccc',
+          imagePath: 'assets/week03-003.png',
+          imageAlt: 'slide 3',
+          extractedText: 'Summary',
+          notes: 'Final thoughts.'
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('throws on unsupported or missing front matter', () => {
+    expect(() => parseNotesDocument('no front matter here')).toThrow()
+    expect(() => parseNotesDocument('---\nselida: 2\ncourse: X\ndeck: Y\n---\n')).toThrow()
+  })
+})

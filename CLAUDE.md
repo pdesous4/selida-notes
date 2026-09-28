@@ -38,4 +38,4 @@ Read `docs/spec.md` before doing anything. It holds the goals, the decisions mad
 - Build: `npm run build`
 - Windows installer: `npm run build:win`
 - E2E (Playwright, launches the real app): `npm run e2e`
-- Unit tests: not set up yet; add when the notes-format module lands.
+- Unit tests (Vitest): `npm run test`
