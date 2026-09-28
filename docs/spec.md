@@ -46,14 +46,16 @@ A university student who takes notes live during lectures on a Windows laptop, w
 
 Goal: something usable in a real lecture, and small enough to finish.
 
-1. Import a PDF deck into a course folder.
-2. Show the slides beside the editor.
-3. The notes page has one section per slide, pre-filled with the slide image and its extracted text.
-4. Advancing the slide moves the cursor to that slide's section.
-5. Snip a region of the slide into the notes as an image block.
-6. Autosave, safe against crashes and Windows file locking.
+1. Import a PDF deck into a course folder. **Done.**
+2. Show the slides beside the editor. **Done.**
+3. The notes page has one section per slide, pre-filled with the slide image and its extracted text. **Done.**
+4. Advancing the slide moves the cursor to that slide's section. **Done.**
+5. Snip a region of the slide into the notes as an image block. **Done.**
+6. Autosave, safe against crashes and Windows file locking. **Done** (debounced writes plus a flush on window close; atomic temp-file-plus-rename with retries for Windows locking). Not yet hardened against a true process crash mid-keystroke - only against a normal close.
 
-Done means: the author can open a real lecture deck, take notes through a lecture, close the app, reopen it, and lose nothing.
+Done means: the author can open a real lecture deck, take notes through a lecture, close the app, reopen it, and lose nothing. Verified with e2e tests against real lecture decks (see `e2e/`), including a close-and-reopen test and a test that closes immediately after typing to prove the close-time flush (not just the debounce) is what saves the text.
+
+Known gaps left for a later slice: no way to import a second deck once one is open (only the single last-opened deck is remembered); no course/deck browser; rich text formatting (bold, lists, etc.) is intentionally disabled since the notes format doesn't persist it yet.
 
 ## Notes format
 
