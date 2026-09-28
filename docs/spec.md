@@ -29,18 +29,18 @@ A university student who takes notes live during lectures on a Windows laptop, w
 
 ## Decisions
 
-| Topic | Status | Decision |
-|---|---|---|
-| Name | Decided | Selida Notes ("selida" is Greek for "page"). Repo name `selida-notes`. Availability on GitHub, npm and domains still to be checked. |
-| Platform | Decided | Windows only at first. |
-| Kind of app | Decided | Desktop app, Notion-like, not a web app. |
-| Built with | Decided | Coding agents (Claude Code) write most of the code; the author reviews. |
-| Desktop shell | Decided | Electron. Tauri was a real option for Windows-only, but Electron makes later Mac and Linux support easier. |
-| UI | Proposed | TypeScript, React, Vite. |
-| Editor | Decided | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block. |
-| PDF and math | Proposed | PDF.js and KaTeX. |
-| Storage | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide). |
-| License | Decided | MIT. |
+| Topic         | Status   | Decision                                                                                                                                                        |
+| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Decided  | Selida Notes ("selida" is Greek for "page"). Repo name `selida-notes`. Availability on GitHub, npm and domains still to be checked.                             |
+| Platform      | Decided  | Windows only at first.                                                                                                                                          |
+| Kind of app   | Decided  | Desktop app, Notion-like, not a web app.                                                                                                                        |
+| Built with    | Decided  | Coding agents (Claude Code) write most of the code; the author reviews.                                                                                         |
+| Desktop shell | Decided  | Electron. Tauri was a real option for Windows-only, but Electron makes later Mac and Linux support easier.                                                      |
+| UI            | Proposed | TypeScript, React, Vite.                                                                                                                                        |
+| Editor        | Decided  | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block.               |
+| PDF and math  | Proposed | PDF.js and KaTeX.                                                                                                                                               |
+| Storage       | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide). |
+| License       | Decided  | MIT.                                                                                                                                                            |
 
 ## First slice
 
@@ -61,6 +61,7 @@ Each course is a folder. Each deck gets a Markdown file, with images in an `asse
 
 ```markdown
 <!-- slide: deck="week03.pdf" page=5 fp="a1b2c3" -->
+
 ## Slide 5
 
 ![slide 5](assets/week03-005.png)
