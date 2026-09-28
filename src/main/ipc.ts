@@ -1,8 +1,10 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron'
 import { promises as fs } from 'fs'
-import { getLibraryRoot, setLibraryRoot } from './config'
+import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
 import { importDeck } from './import-writer'
+import { readNotesFile, writeNotesFile } from './notes-writer'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import type { LastOpenedDeck } from '../shared/deck'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -41,6 +43,24 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle(
     'import:createDeck',
-    (_event, request: ImportDeckRequest): Promise<ImportDeckResult> => importDeck(request)
+    async (_event, request: ImportDeckRequest): Promise<ImportDeckResult> => {
+      const result = await importDeck(request)
+      await setLastOpenedDeck(result)
+      return result
+    }
+  )
+
+  ipcMain.handle('library:getLastOpenedDeck', () => getLastOpenedDeck())
+
+  ipcMain.handle('library:setLastOpenedDeck', (_event, deck: LastOpenedDeck) =>
+    setLastOpenedDeck(deck)
+  )
+
+  ipcMain.handle('notes:readFile', (_event, notesPath: string): Promise<string> =>
+    readNotesFile(notesPath)
+  )
+
+  ipcMain.handle('notes:writeFile', (_event, notesPath: string, markdown: string): Promise<void> =>
+    writeNotesFile(notesPath, markdown)
   )
 }

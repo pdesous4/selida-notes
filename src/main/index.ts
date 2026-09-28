@@ -1,8 +1,11 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
+import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from './asset-protocol'
+
+registerAssetProtocolAsPrivileged()
 
 function createWindow(): BrowserWindow {
   // Create the browser window.
@@ -25,6 +28,28 @@ function createWindow(): BrowserWindow {
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+
+  // Give the renderer a chance to flush an in-flight debounced autosave
+  // before the window actually closes, so a close right after typing can't
+  // lose text. Falls back to closing anyway if the renderer never answers.
+  let readyToClose = false
+  mainWindow.on('close', (event) => {
+    if (readyToClose) return
+    event.preventDefault()
+
+    const timeout = setTimeout(() => {
+      readyToClose = true
+      mainWindow.close()
+    }, 3000)
+
+    ipcMain.once('app:flushed', () => {
+      clearTimeout(timeout)
+      readyToClose = true
+      mainWindow.close()
+    })
+
+    mainWindow.webContents.send('app:flush-before-close')
   })
 
   // HMR for renderer base on electron-vite cli.
@@ -52,6 +77,7 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  registerAssetProtocolHandler()
   registerIpcHandlers(createWindow())
 
   app.on('activate', function () {

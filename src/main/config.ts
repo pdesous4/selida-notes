@@ -1,9 +1,11 @@
 import { app } from 'electron'
 import { join } from 'path'
 import { promises as fs } from 'fs'
+import type { LastOpenedDeck } from '../shared/deck'
 
 interface AppConfig {
   libraryRoot?: string
+  lastOpenedDeck?: LastOpenedDeck
 }
 
 function configPath(): string {
@@ -31,4 +33,14 @@ export async function getLibraryRoot(): Promise<string | null> {
 export async function setLibraryRoot(libraryRoot: string): Promise<void> {
   const config = await readConfig()
   await writeConfig({ ...config, libraryRoot })
+}
+
+export async function getLastOpenedDeck(): Promise<LastOpenedDeck | null> {
+  const config = await readConfig()
+  return config.lastOpenedDeck ?? null
+}
+
+export async function setLastOpenedDeck(lastOpenedDeck: LastOpenedDeck): Promise<void> {
+  const config = await readConfig()
+  await writeConfig({ ...config, lastOpenedDeck })
 }

@@ -1,33 +1,130 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Editor, JSONContent } from '@tiptap/core'
 import { renderPdfSlides } from './pdf-import'
+import { NotesEditor } from './NotesEditor'
+import { SlideViewer, type ViewerSlide } from './SlideViewer'
+import { goToSlideSection } from './tiptap/navigate'
+import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
+import { joinPath } from './join-path'
+import { toAssetUrl } from '../../shared/asset-url'
+import { parseNotesDocument, serializeNotesDocument } from '../../notes-format'
 
 function baseName(filePath: string): string {
   return filePath.split(/[\\/]/).pop() ?? filePath
 }
 
+interface EditorScreen {
+  kind: 'editor'
+  coursePath: string
+  notesPath: string
+  course: string
+  deck: string
+  content: JSONContent
+  slides: ViewerSlide[]
+}
+
+type Screen =
+  | { kind: 'loading' }
+  | { kind: 'choose-library' }
+  | { kind: 'import'; libraryRoot: string }
+  | EditorScreen
+
 type ImportStatus =
   | { kind: 'idle' }
   | { kind: 'rendering'; page: number; total: number }
   | { kind: 'writing' }
-  | { kind: 'done'; notesPath: string }
   | { kind: 'error'; message: string }
 
+async function loadDeck(coursePath: string, notesPath: string): Promise<EditorScreen> {
+  const markdown = await window.api.readNotesFile(notesPath)
+  const doc = parseNotesDocument(markdown)
+
+  return {
+    kind: 'editor',
+    coursePath,
+    notesPath,
+    course: doc.course,
+    deck: doc.deck,
+    content: notesDocumentToEditorContent(doc, coursePath),
+    slides: doc.slides.map((slide) => ({
+      page: slide.page,
+      imageUrl: toAssetUrl(joinPath(coursePath, slide.imagePath))
+    }))
+  }
+}
+
 function App(): React.JSX.Element {
-  const [libraryRoot, setLibraryRoot] = useState<string | null>(null)
+  const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
   const [course, setCourse] = useState('')
-  const [status, setStatus] = useState<ImportStatus>({ kind: 'idle' })
+  const [importStatus, setImportStatus] = useState<ImportStatus>({ kind: 'idle' })
+  const [currentPage, setCurrentPage] = useState(1)
+
+  const editorRef = useRef<Editor | null>(null)
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const deckInfoRef = useRef<{ notesPath: string; course: string; deck: string } | null>(null)
 
   useEffect(() => {
-    window.api.getLibraryRoot().then(setLibraryRoot)
+    async function init(): Promise<void> {
+      const root = await window.api.getLibraryRoot()
+      if (!root) {
+        setScreen({ kind: 'choose-library' })
+        return
+      }
+
+      const last = await window.api.getLastOpenedDeck()
+      if (last) {
+        try {
+          const editorScreen = await loadDeck(last.coursePath, last.notesPath)
+          deckInfoRef.current = {
+            notesPath: last.notesPath,
+            course: editorScreen.course,
+            deck: editorScreen.deck
+          }
+          setCurrentPage(editorScreen.slides[0]?.page ?? 1)
+          setScreen(editorScreen)
+          return
+        } catch {
+          // Last deck's files may have moved or been deleted - fall through to import.
+        }
+      }
+
+      setScreen({ kind: 'import', libraryRoot: root })
+    }
+
+    init()
   }, [])
+
+  const saveNow = useCallback(async (): Promise<void> => {
+    const editor = editorRef.current
+    const info = deckInfoRef.current
+    if (!editor || !info) return
+
+    const doc = editorContentToNotesDocument(editor, info.course, info.deck)
+    await window.api.writeNotesFile(info.notesPath, serializeNotesDocument(doc))
+  }, [])
+
+  const scheduleSave = useCallback((): void => {
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    saveTimerRef.current = setTimeout(() => {
+      saveNow()
+    }, 1500)
+  }, [saveNow])
+
+  useEffect(() => {
+    return window.api.onFlushRequest(() => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      saveNow().finally(() => window.api.notifyFlushed())
+    })
+  }, [saveNow])
 
   async function chooseLibraryRoot(): Promise<void> {
     const root = await window.api.chooseLibraryRoot()
-    if (root) setLibraryRoot(root)
+    if (root) setScreen({ kind: 'import', libraryRoot: root })
   }
 
-  async function importDeck(): Promise<void> {
-    if (!libraryRoot || course.trim().length === 0) return
+  async function startImport(): Promise<void> {
+    if (screen.kind !== 'import' || course.trim().length === 0) return
+    const libraryRoot = screen.libraryRoot
 
     try {
       const pdfPath = await window.api.pickPdfFile()
@@ -35,12 +132,12 @@ function App(): React.JSX.Element {
 
       const pdfBytes = await window.api.readFileBytes(pdfPath)
 
-      setStatus({ kind: 'rendering', page: 0, total: 0 })
+      setImportStatus({ kind: 'rendering', page: 0, total: 0 })
       const slides = await renderPdfSlides(pdfBytes, (page, total) =>
-        setStatus({ kind: 'rendering', page, total })
+        setImportStatus({ kind: 'rendering', page, total })
       )
 
-      setStatus({ kind: 'writing' })
+      setImportStatus({ kind: 'writing' })
       const result = await window.api.importDeck({
         rootPath: libraryRoot,
         course: course.trim(),
@@ -49,13 +146,37 @@ function App(): React.JSX.Element {
         slides
       })
 
-      setStatus({ kind: 'done', notesPath: result.notesPath })
+      const editorScreen = await loadDeck(result.coursePath, result.notesPath)
+      deckInfoRef.current = {
+        notesPath: result.notesPath,
+        course: editorScreen.course,
+        deck: editorScreen.deck
+      }
+      setCurrentPage(editorScreen.slides[0]?.page ?? 1)
+      setImportStatus({ kind: 'idle' })
+      setScreen(editorScreen)
     } catch (error) {
-      setStatus({ kind: 'error', message: error instanceof Error ? error.message : String(error) })
+      setImportStatus({
+        kind: 'error',
+        message: error instanceof Error ? error.message : String(error)
+      })
     }
   }
 
-  if (!libraryRoot) {
+  function handleNavigate(page: number): void {
+    setCurrentPage(page)
+    if (editorRef.current) goToSlideSection(editorRef.current, page)
+  }
+
+  if (screen.kind === 'loading') {
+    return (
+      <div className="app-placeholder">
+        <h1>Selida Notes</h1>
+      </div>
+    )
+  }
+
+  if (screen.kind === 'choose-library') {
     return (
       <div className="app-placeholder">
         <h1>Selida Notes</h1>
@@ -65,27 +186,41 @@ function App(): React.JSX.Element {
     )
   }
 
+  if (screen.kind === 'import') {
+    return (
+      <div className="app-placeholder">
+        <h1>Selida Notes</h1>
+        <p>Library: {screen.libraryRoot}</p>
+        <input
+          type="text"
+          placeholder="Course name (e.g. CS101)"
+          value={course}
+          onChange={(e) => setCourse(e.target.value)}
+        />
+        <button onClick={startImport} disabled={course.trim().length === 0}>
+          Import PDF deck
+        </button>
+        {importStatus.kind === 'rendering' && (
+          <p>
+            Rendering slide {importStatus.page} of {importStatus.total || '?'}...
+          </p>
+        )}
+        {importStatus.kind === 'writing' && <p>Writing notes file...</p>}
+        {importStatus.kind === 'error' && <p role="alert">Error: {importStatus.message}</p>}
+      </div>
+    )
+  }
+
   return (
-    <div className="app-placeholder">
-      <h1>Selida Notes</h1>
-      <p>Library: {libraryRoot}</p>
-      <input
-        type="text"
-        placeholder="Course name (e.g. CS101)"
-        value={course}
-        onChange={(e) => setCourse(e.target.value)}
+    <div className="editor-screen">
+      <SlideViewer slides={screen.slides} currentPage={currentPage} onNavigate={handleNavigate} />
+      <NotesEditor
+        initialContent={screen.content}
+        onReady={(editor) => {
+          editorRef.current = editor
+        }}
+        onChange={scheduleSave}
       />
-      <button onClick={importDeck} disabled={course.trim().length === 0}>
-        Import PDF deck
-      </button>
-      {status.kind === 'rendering' && (
-        <p>
-          Rendering slide {status.page} of {status.total || '?'}...
-        </p>
-      )}
-      {status.kind === 'writing' && <p>Writing notes file...</p>}
-      {status.kind === 'done' && <p>Done. Notes file: {status.notesPath}</p>}
-      {status.kind === 'error' && <p role="alert">Error: {status.message}</p>}
     </div>
   )
 }

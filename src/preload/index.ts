@@ -1,17 +1,32 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import type { LastOpenedDeck } from '../shared/deck'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
   chooseLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:chooseRoot'),
   listCourses: (rootPath: string): Promise<string[]> =>
     ipcRenderer.invoke('library:listCourses', rootPath),
+  getLastOpenedDeck: (): Promise<LastOpenedDeck | null> =>
+    ipcRenderer.invoke('library:getLastOpenedDeck'),
+  setLastOpenedDeck: (deck: LastOpenedDeck): Promise<void> =>
+    ipcRenderer.invoke('library:setLastOpenedDeck', deck),
   pickPdfFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickPdfFile'),
   readFileBytes: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('import:readFileBytes', filePath),
   importDeck: (request: ImportDeckRequest): Promise<ImportDeckResult> =>
-    ipcRenderer.invoke('import:createDeck', request)
+    ipcRenderer.invoke('import:createDeck', request),
+  readNotesFile: (notesPath: string): Promise<string> =>
+    ipcRenderer.invoke('notes:readFile', notesPath),
+  writeNotesFile: (notesPath: string, markdown: string): Promise<void> =>
+    ipcRenderer.invoke('notes:writeFile', notesPath, markdown),
+  onFlushRequest: (callback: () => void): (() => void) => {
+    const listener = (): void => callback()
+    ipcRenderer.on('app:flush-before-close', listener)
+    return () => ipcRenderer.removeListener('app:flush-before-close', listener)
+  },
+  notifyFlushed: (): void => ipcRenderer.send('app:flushed')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
