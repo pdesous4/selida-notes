@@ -9,16 +9,16 @@ Read `docs/spec.md` before doing anything. It holds the goals, the decisions mad
 - Build in thin slices. One slice per session, one branch per slice. The current slice is defined in `docs/spec.md`.
 - For any change touching more than one file, propose a plan first and wait for approval before writing code.
 - Do not add features outside the current slice, even if they look easy.
-- Ask before choosing between options the spec marks as open (editor library, Electron vs Tauri).
+- Ask before choosing between options the spec marks as open.
 - Every slice needs a way to verify it: unit tests for the notes format, Playwright tests that launch the app for UI behaviour. Say what you ran and what passed. Do not claim something works without running it.
 - Never lose user text. Autosave must write to a temp file and rename, with retries, because Windows can lock files briefly (antivirus, OneDrive).
 - Sanitize slide titles and course names before using them in file names (Windows forbids characters like `: ? * " < > | /`).
 
-## Stack (provisional, see spec for status)
+## Stack
 
 - Electron, TypeScript, React, Vite (electron-vite), developed natively on Windows (not WSL)
 - PDF.js for slide rendering and text extraction, KaTeX for math
-- Block editor built on ProseMirror (TipTap or BlockNote, undecided, check licenses first)
+- Block editor built on ProseMirror via TipTap
 - Notes stored as plain Markdown files plus an assets folder per course; a SQLite full-text index for search that can always be rebuilt from the files
 
 ## Conventions
@@ -30,4 +30,12 @@ Read `docs/spec.md` before doing anything. It holds the goals, the decisions mad
 
 ## Commands
 
-Not scaffolded yet. Once the project exists, list install, dev, build, test and e2e commands here.
+- Install: `npm install`
+- Dev (hot reload): `npm run dev`
+- Typecheck: `npm run typecheck`
+- Lint: `npm run lint`
+- Format: `npm run format`
+- Build: `npm run build`
+- Windows installer: `npm run build:win`
+- E2E (Playwright, launches the real app): `npm run e2e`
+- Unit tests: not set up yet; add when the notes-format module lands.
