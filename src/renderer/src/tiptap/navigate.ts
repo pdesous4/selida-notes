@@ -1,29 +1,67 @@
 import type { Editor } from '@tiptap/core'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { TextSelection } from '@tiptap/pm/state'
 
-// Moves the cursor into a slide section's notes, so typing continues right
-// where the student left off after advancing the slide (spec.md slice 1,
-// item 4). Scrolling happens via the editor DOM element id instead, since
-// slides can also be advanced from the slide viewer, not just by clicking.
-function findSlideSectionEnd(editor: Editor, page: number): number | null {
-  let end: number | null = null
+interface SlideSectionLocation {
+  pos: number
+  node: ProseMirrorNode
+}
+
+function findSlideSection(editor: Editor, page: number): SlideSectionLocation | null {
+  let found: SlideSectionLocation | null = null
 
   editor.state.doc.descendants((node, pos) => {
     if (node.type.name === 'slideSection' && node.attrs.page === page) {
-      end = pos + node.nodeSize
+      found = { pos, node }
       return false
     }
     return true
   })
 
-  return end
+  return found
 }
 
+// Moves the cursor into a slide section's notes, so typing continues right
+// where the student left off after advancing the slide (spec.md slice 1,
+// item 4). Scrolling happens via the editor DOM element id instead, since
+// slides can also be advanced from the slide viewer, not just by clicking.
 export function goToSlideSection(editor: Editor, page: number): void {
-  const end = findSlideSectionEnd(editor, page)
-  if (end === null) return
+  const section = findSlideSection(editor, page)
+  if (section === null) return
 
+  const end = section.pos + section.node.nodeSize
   const selection = TextSelection.near(editor.state.doc.resolve(end - 1), -1)
   editor.view.dispatch(editor.state.tr.setSelection(selection).scrollIntoView())
   editor.view.focus()
+}
+
+// Which slide section the cursor is currently inside, so the slide viewer
+// can follow along as the student writes (rather than only moving the
+// cursor the other way, from viewer navigation).
+export function currentSlideSectionPage(editor: Editor): number | null {
+  const { $from } = editor.state.selection
+
+  for (let depth = $from.depth; depth >= 0; depth--) {
+    const node = $from.node(depth)
+    if (node.type.name === 'slideSection') {
+      return node.attrs.page as number
+    }
+  }
+
+  return null
+}
+
+// A snipped image is an atom with no text inside it, so once one becomes a
+// section's last child there is no valid text position left at the end of
+// the section - goToSlideSection's TextSelection.near would have to search
+// past it (into a neighboring section) to find one. Call this right after
+// inserting a snip so the next snip (or the next bit of typing) always has
+// an empty paragraph to land in, same as a freshly-created section does.
+export function ensureSlideSectionEndsWithParagraph(editor: Editor, page: number): void {
+  const section = findSlideSection(editor, page)
+  if (section === null) return
+  if (section.node.lastChild?.type.name !== 'noteImage') return
+
+  const insertPos = section.pos + section.node.nodeSize - 1
+  editor.chain().insertContentAt(insertPos, { type: 'paragraph' }).run()
 }

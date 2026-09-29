@@ -8,6 +8,7 @@ import {
   type SlideNote
 } from '../notes-format'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import { slideAssetFileName } from '../shared/slide-asset-path'
 import { writeFileAtomic } from './fs-atomic'
 
 export async function importDeck(request: ImportDeckRequest): Promise<ImportDeckResult> {
@@ -29,23 +30,37 @@ export async function importDeck(request: ImportDeckRequest): Promise<ImportDeck
 
   const slides: SlideNote[] = []
   for (const slide of request.slides) {
-    const imageName = `${deckBaseName}-${String(slide.page).padStart(3, '0')}.png`
+    // The rendered image is always saved, regardless of mode - the slide
+    // viewer needs every page even when its notes section starts empty.
+    const imageName = slideAssetFileName(deckBaseName, slide.page)
     await writeFileAtomic(join(assetsPath, imageName), Buffer.from(slide.png))
 
-    slides.push({
-      page: slide.page,
-      fingerprint: computeFingerprint(slide.extractedText),
-      imagePath: `assets/${imageName}`,
-      imageAlt: `slide ${slide.page}`,
-      extractedText: slide.extractedText,
-      notes: ''
-    })
+    slides.push(
+      request.mode === 'continuous'
+        ? {
+            page: slide.page,
+            fingerprint: computeFingerprint(slide.extractedText),
+            imagePath: '',
+            imageAlt: '',
+            extractedText: '',
+            notes: ''
+          }
+        : {
+            page: slide.page,
+            fingerprint: computeFingerprint(slide.extractedText),
+            imagePath: `assets/${imageName}`,
+            imageAlt: `slide ${slide.page}`,
+            extractedText: slide.extractedText,
+            notes: ''
+          }
+    )
   }
 
   const doc: NotesDocument = {
     version: 1,
     course: request.course,
     deck: request.deckFileName,
+    mode: request.mode,
     slides
   }
 

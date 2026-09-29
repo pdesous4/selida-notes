@@ -4,11 +4,13 @@ import { useEffect } from 'react'
 import type { JSONContent, Editor } from '@tiptap/core'
 import { SlideSection } from './tiptap/slide-section'
 import { NoteImage } from './tiptap/note-image'
+import { currentSlideSectionPage } from './tiptap/navigate'
 
 interface NotesEditorProps {
   initialContent: JSONContent
   onReady: (editor: Editor) => void
   onChange: () => void
+  onCursorSlideChange: (page: number) => void
 }
 
 // Rich formatting (bold, lists, headings, ...) is disabled: the notes
@@ -18,7 +20,8 @@ interface NotesEditorProps {
 export function NotesEditor({
   initialContent,
   onReady,
-  onChange
+  onChange,
+  onCursorSlideChange
 }: NotesEditorProps): React.JSX.Element {
   const editor = useEditor({
     extensions: [
@@ -40,7 +43,11 @@ export function NotesEditor({
       NoteImage
     ],
     content: initialContent,
-    onUpdate: onChange
+    onUpdate: onChange,
+    onSelectionUpdate: ({ editor }) => {
+      const page = currentSlideSectionPage(editor)
+      if (page !== null) onCursorSlideChange(page)
+    }
   })
 
   useEffect(() => {

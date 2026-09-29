@@ -1,10 +1,13 @@
 import { ipcMain, dialog, BrowserWindow } from 'electron'
 import { promises as fs } from 'fs'
+import { join, basename, extname } from 'path'
 import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
 import { importDeck } from './import-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
+import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
-import type { LastOpenedDeck } from '../shared/deck'
+import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
+import type { KeybindingOverrides } from '../shared/keybindings'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -25,6 +28,20 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     const entries = await fs.readdir(rootPath, { withFileTypes: true })
     return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
   })
+
+  ipcMain.handle(
+    'library:listDecks',
+    async (_event, coursePath: string): Promise<DeckSummary[]> => {
+      const entries = await fs.readdir(coursePath, { withFileTypes: true })
+      return entries
+        .filter((entry) => entry.isFile() && extname(entry.name) === '.md')
+        .map((entry) => ({
+          coursePath,
+          notesPath: join(coursePath, entry.name),
+          deckName: basename(entry.name, '.md')
+        }))
+    }
+  )
 
   ipcMain.handle('import:pickPdfFile', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog(mainWindow, {
@@ -69,4 +86,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     (_event, coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
       saveSnipImage(coursePath, fileName, png)
   )
+
+  ipcMain.handle('keybindings:getOverrides', (): Promise<KeybindingOverrides> =>
+    readOrCreateKeybindings()
+  )
+
+  ipcMain.handle('keybindings:getFilePath', (): string => keybindingsFilePath())
 }

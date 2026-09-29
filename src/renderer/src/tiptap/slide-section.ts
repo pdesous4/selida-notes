@@ -37,6 +37,10 @@ export const SlideSection = Node.create({
 
   renderHTML({ HTMLAttributes, node }) {
     const attrs = node.attrs as SlideSectionAttrs
+    // An empty imagePath means this slide's notes start with no pre-filled
+    // header (continuous mode) - nothing to show until the student snips
+    // something into it.
+    const hasHeader = attrs.imagePath.length > 0
 
     return [
       'section',
@@ -46,20 +50,24 @@ export const SlideSection = Node.create({
         id: `slide-section-${attrs.page}`
       }),
       ['h2', { class: 'slide-section-heading', contenteditable: 'false' }, `Slide ${attrs.page}`],
-      [
-        'img',
-        {
-          class: 'slide-section-image',
-          src: attrs.imageUrl,
-          alt: attrs.imageAlt,
-          contenteditable: 'false'
-        }
-      ],
-      [
-        'blockquote',
-        { class: 'slide-section-quote', contenteditable: 'false' },
-        attrs.extractedText.length > 0 ? attrs.extractedText : ' '
-      ],
+      ...(hasHeader
+        ? [
+            [
+              'img',
+              {
+                class: 'slide-section-image',
+                src: attrs.imageUrl,
+                alt: attrs.imageAlt,
+                contenteditable: 'false'
+              }
+            ],
+            [
+              'blockquote',
+              { class: 'slide-section-quote', contenteditable: 'false' },
+              attrs.extractedText.length > 0 ? attrs.extractedText : ' '
+            ]
+          ]
+        : []),
       ['div', { class: 'slide-section-notes' }, 0]
     ]
   }

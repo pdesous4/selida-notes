@@ -1,4 +1,4 @@
-export type { NotesDocument, SlideNote } from './types'
+export type { CaptureMode, NotesDocument, SlideNote } from './types'
 export { computeFingerprint } from './fingerprint'
 export { sanitizeFileNamePart } from './sanitize'
 export { serializeNotesDocument } from './serialize'

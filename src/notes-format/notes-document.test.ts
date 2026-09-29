@@ -8,6 +8,7 @@ function sampleDoc(overrides: Partial<NotesDocument> = {}): NotesDocument {
     version: 1,
     course: 'CS101',
     deck: 'week03.pdf',
+    mode: 'slide-by-slide',
     slides: [
       {
         page: 5,
@@ -32,6 +33,7 @@ describe('serializeNotesDocument', () => {
         'selida: 1',
         'course: CS101',
         'deck: week03.pdf',
+        'mode: slide-by-slide',
         '---',
         '',
         '<!-- slide: page=5 fp="a1b2c3" -->',
@@ -132,6 +134,87 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
       ]
     })
     expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips a continuous-mode doc with an empty (no-header) slide', () => {
+    const doc = sampleDoc({
+      mode: 'continuous',
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'aaaaaaaa',
+          imagePath: '',
+          imageAlt: '',
+          extractedText: '',
+          notes: ''
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips a no-header slide once the student has snipped something into it', () => {
+    const doc = sampleDoc({
+      mode: 'continuous',
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'aaaaaaaa',
+          imagePath: '',
+          imageAlt: '',
+          extractedText: '',
+          notes: '![snip from slide 1](assets/week03-snip-1.png)'
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('mixes filled and no-header slides in one doc', () => {
+    const doc = sampleDoc({
+      mode: 'continuous',
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'aaaaaaaa',
+          imagePath: '',
+          imageAlt: '',
+          extractedText: '',
+          notes: ''
+        },
+        {
+          page: 2,
+          fingerprint: 'bbbbbbbb',
+          imagePath: 'assets/week03-002.png',
+          imageAlt: 'slide 2',
+          extractedText: 'Details',
+          notes: 'Some notes here.'
+        }
+      ]
+    })
+    expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('defaults mode to slide-by-slide for files written before the mode field existed', () => {
+    const markdown = [
+      '---',
+      'selida: 1',
+      'course: CS101',
+      'deck: week03.pdf',
+      '---',
+      '',
+      '<!-- slide: page=5 fp="a1b2c3" -->',
+      '## Slide 5',
+      '',
+      '![slide 5](assets/week03-005.png)',
+      '',
+      '> Text extracted from the slide, as a quote block.',
+      '',
+      'My own notes about what the professor said.',
+      ''
+    ].join('\n')
+
+    expect(parseNotesDocument(markdown).mode).toBe('slide-by-slide')
   })
 
   it('throws on unsupported or missing front matter', () => {

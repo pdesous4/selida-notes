@@ -1,13 +1,16 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
-import type { LastOpenedDeck } from '../shared/deck'
+import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
+import type { KeybindingOverrides } from '../shared/keybindings'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
   chooseLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:chooseRoot'),
   listCourses: (rootPath: string): Promise<string[]> =>
     ipcRenderer.invoke('library:listCourses', rootPath),
+  listDecks: (coursePath: string): Promise<DeckSummary[]> =>
+    ipcRenderer.invoke('library:listDecks', coursePath),
   getLastOpenedDeck: (): Promise<LastOpenedDeck | null> =>
     ipcRenderer.invoke('library:getLastOpenedDeck'),
   setLastOpenedDeck: (deck: LastOpenedDeck): Promise<void> =>
@@ -28,7 +31,10 @@ const api = {
     ipcRenderer.on('app:flush-before-close', listener)
     return () => ipcRenderer.removeListener('app:flush-before-close', listener)
   },
-  notifyFlushed: (): void => ipcRenderer.send('app:flushed')
+  notifyFlushed: (): void => ipcRenderer.send('app:flushed'),
+  getKeybindingOverrides: (): Promise<KeybindingOverrides> =>
+    ipcRenderer.invoke('keybindings:getOverrides'),
+  getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath')
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

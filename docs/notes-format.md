@@ -14,6 +14,7 @@ Every notes file starts with a front matter block:
 selida: 1
 course: CS101
 deck: week03.pdf
+mode: slide-by-slide
 ---
 ```
 
@@ -23,11 +24,17 @@ deck: week03.pdf
 - `deck` — the original deck's file name, kept for reference (page numbers
   in the notes file are not assumed to be stable across re-imports of a
   revised deck).
+- `mode` — the capture mode chosen at import time, `slide-by-slide` or
+  `continuous` (see "Capture modes" below). It has no effect on parsing —
+  each section already carries its own filled/empty state — so it exists
+  purely as a record of which convention the deck was imported under. Files
+  written before this field existed are treated as `slide-by-slide`.
 
 ## Slide sections
 
 After the front matter, one section per slide, separated by a single blank
-line:
+line. A section is either **filled**, with the slide's image and extracted
+text pre-filled:
 
 ```markdown
 <!-- slide: page=5 fp="a1b2c3" -->
@@ -41,18 +48,54 @@ line:
 My own notes about what the professor said.
 ```
 
+or has **no header**, going straight from the heading to free-form notes:
+
+```markdown
+<!-- slide: page=6 fp="d4e5f6" noheader -->
+
+## Slide 6
+
+![snip from slide 6](assets/week03-snip-6.png)
+```
+
 - The HTML comment is the machine-readable anchor for the section: `page` is
-  the slide's page number in the deck at import time, and `fp` is a short
-  fingerprint of the slide's extracted text (see below). Neither the
-  heading, the image line, nor the blockquote is parsed for meaning beyond
-  their fixed positions — the comment is the source of truth.
+  the slide's page number in the deck at import time, `fp` is a short
+  fingerprint of the slide's extracted text (see below), and the optional
+  `noheader` token marks a section with no pre-filled image or quote.
+  Neither the heading, the image line, nor the blockquote is parsed for
+  meaning beyond their fixed positions — the comment is the source of
+  truth.
 - The `## Slide N` heading is for human readability only.
-- The image line links to the cropped slide image in `assets/`.
-- The blockquote holds the text PDF.js extracted from the slide, unedited.
-- Everything after the blockquote's trailing blank line, up to the next
-  slide marker (or end of file), is the student's own notes for that slide.
-  This region is free-form Markdown — headings, lists, snipped images, math
-  — and is treated as an opaque block by the parser.
+- In a filled section, the image line links to the cropped slide image in
+  `assets/`, and the blockquote holds the text PDF.js extracted from the
+  slide, unedited.
+- In a `noheader` section, there is no image line and no blockquote — the
+  slide's own rendered image still exists in `assets/` (the slide viewer
+  always shows every page, regardless of mode), it's just not referenced
+  from this section unless the student snips it in.
+- Everything after the header (or, for `noheader`, right after the heading's
+  blank line), up to the next slide marker (or end of file), is the
+  student's own notes for that slide. This region is free-form Markdown —
+  headings, lists, snipped images, math — and is treated as an opaque block
+  by the parser. A snipped image is written here as a normal
+  `![alt](assets/...)` line, whether the section is filled or not.
+
+## Capture modes
+
+Chosen once, at import time:
+
+- **Slide-by-slide** — every section starts filled, as in the first example
+  above. This is the original slice 1 behavior.
+- **Continuous** (the default) — every section starts with no header, as in
+  the second example above. The student selects what goes into their notes
+  by snipping a region of the current slide (see the app's snip tool); to
+  bring in an entire slide, snip a region covering the whole thing. Nothing
+  is added automatically.
+
+Both modes use the same per-slide section skeleton, so slide navigation
+(jumping the cursor to the current slide's section) works identically in
+either mode — the only difference is whether a section starts with content
+already in it.
 
 ## Fingerprinting
 

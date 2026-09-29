@@ -1,3 +1,5 @@
+import type { CaptureMode } from '../notes-format'
+
 export interface ExtractedSlide {
   page: number
   extractedText: string
@@ -9,6 +11,7 @@ export interface ImportDeckRequest {
   course: string
   deckFileName: string
   pdfPath: string
+  mode: CaptureMode
   slides: ExtractedSlide[]
 }
 

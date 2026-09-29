@@ -29,37 +29,52 @@ A university student who takes notes live during lectures on a Windows laptop, w
 
 ## Decisions
 
-| Topic         | Status   | Decision                                                                                                                                                        |
-| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name          | Decided  | Selida Notes ("selida" is Greek for "page"). Repo name `selida-notes`. Availability on GitHub, npm and domains still to be checked.                             |
-| Platform      | Decided  | Windows only at first.                                                                                                                                          |
-| Kind of app   | Decided  | Desktop app, Notion-like, not a web app.                                                                                                                        |
-| Built with    | Decided  | Coding agents (Claude Code) write most of the code; the author reviews.                                                                                         |
-| Desktop shell | Decided  | Electron. Tauri was a real option for Windows-only, but Electron makes later Mac and Linux support easier.                                                      |
-| UI            | Proposed | TypeScript, React, Vite.                                                                                                                                        |
-| Editor        | Decided  | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block.               |
-| PDF and math  | Proposed | PDF.js and KaTeX.                                                                                                                                               |
-| Storage       | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide). |
-| License       | Decided  | MIT.                                                                                                                                                            |
+| Topic         | Status   | Decision                                                                                                                                                                                                                                                                                                               |
+| ------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name          | Decided  | Selida Notes ("selida" is Greek for "page"). Repo name `selida-notes`. Availability on GitHub, npm and domains still to be checked.                                                                                                                                                                                    |
+| Platform      | Decided  | Windows only at first.                                                                                                                                                                                                                                                                                                 |
+| Kind of app   | Decided  | Desktop app, Notion-like, not a web app.                                                                                                                                                                                                                                                                               |
+| Built with    | Decided  | Coding agents (Claude Code) write most of the code; the author reviews.                                                                                                                                                                                                                                                |
+| Desktop shell | Decided  | Electron. Tauri was a real option for Windows-only, but Electron makes later Mac and Linux support easier.                                                                                                                                                                                                             |
+| UI            | Proposed | TypeScript, React, Vite.                                                                                                                                                                                                                                                                                               |
+| Editor        | Decided  | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block.                                                                                                                                                                      |
+| PDF and math  | Proposed | PDF.js and KaTeX.                                                                                                                                                                                                                                                                                                      |
+| Storage       | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide).                                                                                                                                                        |
+| License       | Decided  | MIT.                                                                                                                                                                                                                                                                                                                   |
+| Capture mode  | Decided  | Chosen per deck at import time. **Continuous** (default): every slide section starts empty; the student snips what they want from a slide into their notes (snip the whole slide to capture it whole). **Slide-by-slide**: every slide section is pre-filled with its image and extracted text, as originally shipped. |
 
 ## First slice
 
 Goal: something usable in a real lecture, and small enough to finish.
 
 1. Import a PDF deck into a course folder. **Done.**
-2. Show the slides beside the editor. **Done.**
-3. The notes page has one section per slide, pre-filled with the slide image and its extracted text. **Done.**
-4. Advancing the slide moves the cursor to that slide's section. **Done.**
+2. Show the slides beside the editor. **Done**, including a "Hide slides"/"Show slides" toggle (top-left) that lets the notes fill the window; Alt+Arrow slide navigation keeps working while hidden.
+3. The notes page has one section per slide. In **continuous mode** (the default), sections start empty and are filled only by snipping from a slide (snip the whole slide to capture it whole). In **slide-by-slide mode**, every section is pre-filled with the slide image and its extracted text. **Done**, revised from the original all-slides-prefilled behavior — see `docs/notes-format.md`.
+4. Advancing the slide moves the cursor to that slide's section, and the reverse: moving the cursor (typing, clicking) into a different section moves the slide viewer to follow it. **Done.**
 5. Snip a region of the slide into the notes as an image block. **Done.**
 6. Autosave, safe against crashes and Windows file locking. **Done** (debounced writes plus a flush on window close; atomic temp-file-plus-rename with retries for Windows locking). Not yet hardened against a true process crash mid-keystroke - only against a normal close.
 
 Done means: the author can open a real lecture deck, take notes through a lecture, close the app, reopen it, and lose nothing. Verified with e2e tests against real lecture decks (see `e2e/`), including a close-and-reopen test and a test that closes immediately after typing to prove the close-time flush (not just the debounce) is what saves the text.
 
-Known gaps left for a later slice: no way to import a second deck once one is open (only the single last-opened deck is remembered); no course/deck browser; rich text formatting (bold, lists, etc.) is intentionally disabled since the notes format doesn't persist it yet.
+Known gaps left for a later slice: rich text formatting (bold, lists, etc.) is intentionally disabled since the notes format doesn't persist it yet.
 
 ## Notes format
 
 Settled for slice 1 and implemented in `src/notes-format/` (parse, serialize, fingerprint, file name sanitization, with unit tests). Full schema: `docs/notes-format.md`.
+
+## Switching courses and decks
+
+A "course / deck" button (top-left of the editor screen) opens a panel listing every course in the library, expandable to the decks already imported into it - click one to switch, flushing the deck you're leaving first. The same panel offers "Import a new deck...", which reuses the ordinary import screen (a "Cancel" button appears there when it was reached this way, restoring the deck you left without re-reading it from disk).
+
+`<NotesEditor>` is keyed on the open deck's notes path (`src/renderer/src/App.tsx`): switching decks without leaving the editor screen (this panel's job, as opposed to going through `choose-library`/`import`) would otherwise leave it mounted, and TipTap's `useEditor` only reads its initial content once at mount - without the key, the editor would silently keep showing the previous deck's content after a switch.
+
+## Keyboard shortcuts
+
+The goal is to eventually drive the whole app without touching the mouse; shortcuts are added incrementally rather than all at once. The registry lives in `src/shared/keybindings.ts` (action id, label, default binding) so adding a new one doesn't require touching the config-loading or guide code.
+
+- Every shortcut is user-configurable via a hand-edited `keybindings.json` in the app's user data folder, kept separate from the internal `config.json` since it's meant to be opened in a text editor. It's created pre-filled with the current defaults the first time the app reads it. Changes take effect on the next launch (no live file-watching).
+- An in-app "Hotkeys" guide (button, top-right of the editor screen) lists the actions and their currently-resolved bindings - a user's overrides, not just the defaults - and shows the config file's path.
+- Currently configurable: next slide (`Alt+ArrowRight` default) and previous slide (`Alt+ArrowLeft` default). More actions (snip, save, mode switch, ...) will get entries in the registry over time.
 
 ## Risks and notes
 
@@ -76,6 +91,7 @@ Settled for slice 1 and implemented in `src/notes-format/` (parse, serialize, fi
 - Re-matching notes to a revised deck.
 - Pen and touch input for handwriting on slides.
 - Mac and Linux builds.
+- More keyboard shortcuts (snip, save, switch capture mode, ...) added to the `src/shared/keybindings.ts` registry, working toward never needing the mouse during a lecture.
 
 ## Open questions
 

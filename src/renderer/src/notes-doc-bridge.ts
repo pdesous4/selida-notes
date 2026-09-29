@@ -53,7 +53,8 @@ export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: str
         fingerprint: slide.fingerprint,
         imagePath: slide.imagePath,
         imageAlt: slide.imageAlt,
-        imageUrl: toAssetUrl(joinPath(coursePath, slide.imagePath)),
+        imageUrl:
+          slide.imagePath.length > 0 ? toAssetUrl(joinPath(coursePath, slide.imagePath)) : '',
         extractedText: slide.extractedText
       } satisfies SlideSectionAttrs,
       content: textToContentNodes(slide.notes, coursePath)
@@ -64,7 +65,8 @@ export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: str
 export function editorContentToNotesDocument(
   editor: Editor,
   course: string,
-  deck: string
+  deck: string,
+  mode: NotesDocument['mode']
 ): NotesDocument {
   const json = editor.getJSON()
 
@@ -82,5 +84,5 @@ export function editorContentToNotesDocument(
       }
     })
 
-  return { version: 1, course, deck, slides }
+  return { version: 1, course, deck, mode, slides }
 }

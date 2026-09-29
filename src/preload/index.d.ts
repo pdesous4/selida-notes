@@ -1,11 +1,13 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
-import type { LastOpenedDeck } from '../shared/deck'
+import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
+import type { KeybindingOverrides } from '../shared/keybindings'
 
 interface SelidaAPI {
   getLibraryRoot: () => Promise<string | null>
   chooseLibraryRoot: () => Promise<string | null>
   listCourses: (rootPath: string) => Promise<string[]>
+  listDecks: (coursePath: string) => Promise<DeckSummary[]>
   getLastOpenedDeck: () => Promise<LastOpenedDeck | null>
   setLastOpenedDeck: (deck: LastOpenedDeck) => Promise<void>
   pickPdfFile: () => Promise<string | null>
@@ -16,6 +18,8 @@ interface SelidaAPI {
   saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array) => Promise<string>
   onFlushRequest: (callback: () => void) => () => void
   notifyFlushed: () => void
+  getKeybindingOverrides: () => Promise<KeybindingOverrides>
+  getKeybindingsFilePath: () => Promise<string>
 }
 
 declare global {

@@ -1,12 +1,17 @@
-import type { NotesDocument, SlideNote } from './types'
+import type { CaptureMode, NotesDocument, SlideNote } from './types'
 
 const FRONT_MATTER_RE = /^---\n([\s\S]*?)\n---\n/
-const SLIDE_MARKER_RE = /^<!-- slide: page=(\d+) fp="([^"]*)" -->$/
-const SLIDE_MARKER_GLOBAL_RE = /^<!-- slide: page=\d+ fp="[^"]*" -->$/gm
+const SLIDE_MARKER_RE = /^<!-- slide: page=(\d+) fp="([^"]*)"( noheader)? -->$/
+const SLIDE_MARKER_GLOBAL_RE = /^<!-- slide: page=\d+ fp="[^"]*"( noheader)? -->$/gm
 const HEADING_RE = /^## Slide \d+$/
 const IMAGE_RE = /^!\[([^\]]*)\]\(([^)]*)\)$/
 
-function parseFrontMatter(block: string): { version: 1; course: string; deck: string } {
+function parseFrontMatter(block: string): {
+  version: 1
+  course: string
+  deck: string
+  mode: CaptureMode
+} {
   const fields = new Map<string, string>()
   for (const line of block.split('\n')) {
     const separatorIndex = line.indexOf(':')
@@ -25,7 +30,11 @@ function parseFrontMatter(block: string): { version: 1; course: string; deck: st
     throw new Error('Front matter is missing course or deck')
   }
 
-  return { version, course, deck }
+  // Older files predate this field - default to the mode they were always
+  // written in.
+  const mode: CaptureMode = fields.get('mode') === 'continuous' ? 'continuous' : 'slide-by-slide'
+
+  return { version, course, deck, mode }
 }
 
 function parseSlideChunk(lines: string[]): SlideNote {
@@ -36,6 +45,22 @@ function parseSlideChunk(lines: string[]): SlideNote {
   if (!lines[1] || !HEADING_RE.test(lines[1])) {
     throw new Error(`Expected a "## Slide N" heading, got: ${lines[1]}`)
   }
+
+  const page = Number(marker[1])
+  const fingerprint = marker[2]
+  const noHeader = marker[3] !== undefined
+
+  if (noHeader) {
+    return {
+      page,
+      fingerprint,
+      imagePath: '',
+      imageAlt: '',
+      extractedText: '',
+      notes: lines.slice(3).join('\n')
+    }
+  }
+
   const image = lines[3]?.match(IMAGE_RE)
   if (!image) {
     throw new Error(`Expected an image line, got: ${lines[3]}`)
@@ -50,8 +75,8 @@ function parseSlideChunk(lines: string[]): SlideNote {
   i++ // skip the blank line separating the quote from the free-form notes
 
   return {
-    page: Number(marker[1]),
-    fingerprint: marker[2],
+    page,
+    fingerprint,
     imageAlt: image[1],
     imagePath: image[2],
     extractedText: quoteLines.join('\n'),
@@ -77,5 +102,5 @@ export function parseNotesDocument(markdown: string): NotesDocument {
     return parseSlideChunk(raw.split('\n'))
   })
 
-  return { version: fm.version, course: fm.course, deck: fm.deck, slides }
+  return { version: fm.version, course: fm.course, deck: fm.deck, mode: fm.mode, slides }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { matchesBinding, type ResolvedKeybindings } from '../../shared/keybindings'
 
 export interface ViewerSlide {
   page: number
@@ -8,6 +9,8 @@ export interface ViewerSlide {
 interface SlideViewerProps {
   slides: ViewerSlide[]
   currentPage: number
+  keybindings: ResolvedKeybindings
+  hidden: boolean
   onNavigate: (page: number) => void
   onSnip: (png: Uint8Array) => void
 }
@@ -80,9 +83,11 @@ function cropToPng(img: HTMLImageElement, natural: DragRect): Promise<Uint8Array
 export function SlideViewer({
   slides,
   currentPage,
+  keybindings,
+  hidden,
   onNavigate,
   onSnip
-}: SlideViewerProps): React.JSX.Element {
+}: SlideViewerProps): React.JSX.Element | null {
   const index = slides.findIndex((slide) => slide.page === currentPage)
   const current = slides[index] ?? slides[0]
 
@@ -91,13 +96,15 @@ export function SlideViewer({
   const [dragStart, setDragStart] = useState<{ x: number; y: number } | null>(null)
   const [dragRect, setDragRect] = useState<DragRect | null>(null)
 
+  // Kept mounted (rather than unmounted by the parent) so this listener -
+  // and slide navigation with it - keeps working while the panel is
+  // hidden, not just while it's visible.
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent): void {
-      if (!event.altKey) return
-      if (event.key === 'ArrowRight' && index < slides.length - 1) {
+      if (matchesBinding(event, keybindings.nextSlide) && index < slides.length - 1) {
         event.preventDefault()
         onNavigate(slides[index + 1].page)
-      } else if (event.key === 'ArrowLeft' && index > 0) {
+      } else if (matchesBinding(event, keybindings.prevSlide) && index > 0) {
         event.preventDefault()
         onNavigate(slides[index - 1].page)
       }
@@ -105,7 +112,9 @@ export function SlideViewer({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [index, slides, onNavigate])
+  }, [index, slides, keybindings, onNavigate])
+
+  if (hidden) return null
 
   if (!current) {
     return <div className="slide-viewer" />
