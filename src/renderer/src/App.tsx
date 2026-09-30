@@ -23,6 +23,27 @@ function baseName(filePath: string): string {
   return filePath.split(/[\\/]/).pop() ?? filePath
 }
 
+const SLIDE_VIEWER_WIDTH_STORAGE_KEY = 'selida-slide-viewer-width-percent'
+const DEFAULT_SLIDE_VIEWER_WIDTH_PERCENT = 45
+const MIN_SLIDE_VIEWER_WIDTH_PERCENT = 20
+const MAX_SLIDE_VIEWER_WIDTH_PERCENT = 75
+
+function clampSlideViewerWidth(percent: number): number {
+  return Math.min(MAX_SLIDE_VIEWER_WIDTH_PERCENT, Math.max(MIN_SLIDE_VIEWER_WIDTH_PERCENT, percent))
+}
+
+function loadSlideViewerWidth(): number {
+  try {
+    const saved = Number(localStorage.getItem(SLIDE_VIEWER_WIDTH_STORAGE_KEY))
+    return Number.isFinite(saved) && saved > 0
+      ? clampSlideViewerWidth(saved)
+      : DEFAULT_SLIDE_VIEWER_WIDTH_PERCENT
+  } catch {
+    // Private browsing / storage disabled - just use the default split.
+    return DEFAULT_SLIDE_VIEWER_WIDTH_PERCENT
+  }
+}
+
 interface EditorScreen {
   kind: 'editor'
   coursePath: string
@@ -94,6 +115,7 @@ function App(): React.JSX.Element {
   const [importStatus, setImportStatus] = useState<ImportStatus>({ kind: 'idle' })
   const [currentPage, setCurrentPage] = useState(1)
   const [slidesHidden, setSlidesHidden] = useState(false)
+  const [slideViewerWidth, setSlideViewerWidth] = useState(loadSlideViewerWidth)
   const [keybindings, setKeybindings] = useState<ResolvedKeybindings>(() => resolveKeybindings({}))
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
@@ -102,6 +124,14 @@ function App(): React.JSX.Element {
   const editorRef = useRef<Editor | null>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const deckInfoRef = useRef<DeckInfo | null>(null)
+  const editorScreenRef = useRef<HTMLDivElement>(null)
+  // Mirrors slideViewerWidth so the pointerup handler (which only fires
+  // once, at the end of a drag) can persist the final value without
+  // needing to be re-created on every intermediate update during the drag.
+  const slideViewerWidthRef = useRef(slideViewerWidth)
+  useEffect(() => {
+    slideViewerWidthRef.current = slideViewerWidth
+  }, [slideViewerWidth])
   // Set right before leaving an open deck to show the import screen, so
   // Cancel can put the student back where they were without re-reading
   // anything from disk (already-typed notes are only ever in memory until
@@ -230,6 +260,31 @@ function App(): React.JSX.Element {
   function handleNavigate(page: number): void {
     setCurrentPage(page)
     if (editorRef.current) goToSlideSection(editorRef.current, page)
+  }
+
+  // Pointer capture (rather than window-level listeners) keeps move/up
+  // events targeting the resizer even when a fast drag briefly leaves its
+  // thin hit area.
+  function handlePaneResizerPointerDown(event: React.PointerEvent<HTMLDivElement>): void {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handlePaneResizerPointerMove(event: React.PointerEvent<HTMLDivElement>): void {
+    const container = editorScreenRef.current
+    if (!container || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+    const rect = container.getBoundingClientRect()
+    const percent = ((event.clientX - rect.left) / rect.width) * 100
+    setSlideViewerWidth(clampSlideViewerWidth(percent))
+  }
+
+  function handlePaneResizerPointerUp(event: React.PointerEvent<HTMLDivElement>): void {
+    event.currentTarget.releasePointerCapture(event.pointerId)
+    try {
+      localStorage.setItem(SLIDE_VIEWER_WIDTH_STORAGE_KEY, String(slideViewerWidthRef.current))
+    } catch {
+      // Private browsing / storage disabled - the split just won't persist.
+    }
   }
 
   // The reverse direction: as the student's cursor moves between sections
@@ -367,7 +422,7 @@ function App(): React.JSX.Element {
   }
 
   return (
-    <div className="editor-screen">
+    <div className="editor-screen" ref={editorScreenRef}>
       <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       <div className="top-left-controls">
         <button
@@ -392,9 +447,21 @@ function App(): React.JSX.Element {
         currentPage={currentPage}
         keybindings={keybindings}
         hidden={slidesHidden}
+        width={slideViewerWidth}
         onNavigate={handleNavigate}
         onSnip={handleSnip}
       />
+      {!slidesHidden && (
+        <div
+          className="pane-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize slides and notes"
+          onPointerDown={handlePaneResizerPointerDown}
+          onPointerMove={handlePaneResizerPointerMove}
+          onPointerUp={handlePaneResizerPointerUp}
+        />
+      )}
       <NotesEditor
         // Switching decks without an intervening screen change (the
         // library switcher's open-a-different-deck path) would otherwise

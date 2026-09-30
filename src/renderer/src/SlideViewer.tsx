@@ -11,6 +11,10 @@ interface SlideViewerProps {
   currentPage: number
   keybindings: ResolvedKeybindings
   hidden: boolean
+  // Percentage of the editor screen's width, set by dragging the resizer
+  // in App.tsx. Applied inline since it's a user-adjustable value, not a
+  // fixed layout constant that belongs in the stylesheet.
+  width: number
   onNavigate: (page: number) => void
   onSnip: (png: Uint8Array) => void
 }
@@ -85,6 +89,7 @@ export function SlideViewer({
   currentPage,
   keybindings,
   hidden,
+  width,
   onNavigate,
   onSnip
 }: SlideViewerProps): React.JSX.Element | null {
@@ -116,8 +121,10 @@ export function SlideViewer({
 
   if (hidden) return null
 
+  const style = { width: `${width}%` }
+
   if (!current) {
-    return <div className="slide-viewer" />
+    return <div className="slide-viewer" style={style} />
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>): void {
@@ -157,7 +164,7 @@ export function SlideViewer({
   }
 
   return (
-    <div className="slide-viewer">
+    <div className="slide-viewer" style={style}>
       <div
         className={`slide-viewer-frame${snipMode ? ' slide-viewer-frame-snipping' : ''}`}
         onPointerDown={handlePointerDown}

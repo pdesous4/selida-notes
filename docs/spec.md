@@ -49,7 +49,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 Goal: something usable in a real lecture, and small enough to finish.
 
 1. Import a PDF deck into a course folder. **Done.**
-2. Show the slides beside the editor. **Done**, including a "Hide slides"/"Show slides" toggle (top-left) that lets the notes fill the window; Alt+Arrow slide navigation keeps working while hidden.
+2. Show the slides beside the editor. **Done**, including a "Hide slides"/"Show slides" toggle (top-left) that lets the notes fill the window; Alt+Arrow slide navigation keeps working while hidden. The split itself is a draggable divider between the two panes (`.pane-resizer` in `App.tsx`), clamped to 20%-75% and remembered in `localStorage` across restarts (a per-viewer preference, not saved-notes data).
 3. The notes page has one section per slide. In **continuous mode** (the default), sections start empty and are filled only by snipping from a slide (snip the whole slide to capture it whole). In **slide-by-slide mode**, every section is pre-filled with the slide image and its extracted text. **Done**, revised from the original all-slides-prefilled behavior — see `docs/notes-format.md`.
 4. Advancing the slide moves the cursor to that slide's section, and the reverse: moving the cursor (typing, clicking) into a different section moves the slide viewer to follow it. **Done.**
 5. Snip a region of the slide into the notes as an image block. **Done.**
