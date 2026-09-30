@@ -338,6 +338,8 @@ function App(): React.JSX.Element {
     if (!libraryRoot) return
     if (screen.kind === 'editor') {
       await flushNow()
+      // The deck's display name, derived from its .md filename the same
+      // way listDecks does on the main-process side (see library-writer.ts).
       setLastOpenDeck({ course: screen.course, deck: withoutExtension(baseName(screen.notesPath)) })
     }
     setScreen({ kind: 'home', libraryRoot })
@@ -345,8 +347,8 @@ function App(): React.JSX.Element {
 
   async function handleShowImport(): Promise<void> {
     if (!libraryRoot) return
+    if (screen.kind === 'editor') await flushNow()
     if (screen.kind === 'editor' || screen.kind === 'home') {
-      if (screen.kind === 'editor') await flushNow()
       previousScreenRef.current = screen
       setHasPreviousScreen(true)
     }
@@ -479,9 +481,9 @@ function App(): React.JSX.Element {
         />
       )}
       <NotesEditor
-        // Switching decks without an intervening screen change (the
-        // library switcher's open-a-different-deck path) would otherwise
-        // leave this mounted across the switch - TipTap's useEditor only
+        // Switching decks without an intervening screen change (Home's
+        // open-a-different-deck path) would otherwise leave this mounted
+        // across the switch - TipTap's useEditor only
         // honors `initialContent` at mount, so the editor would silently
         // keep showing the previous deck's content. Keying on notesPath
         // forces a real remount whenever the open deck changes.

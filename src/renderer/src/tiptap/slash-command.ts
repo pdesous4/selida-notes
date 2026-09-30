@@ -99,6 +99,11 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
           props.run(editor, range)
         },
         render: () => {
+          // @tiptap/suggestion calls onStart once per "/" trigger, then
+          // onUpdate/onKeyDown/onExit as the user keeps typing or dismisses
+          // it - component/unmount are declared here, outside all of them,
+          // so onStart can create them and the later callbacks can still
+          // reach the same instance.
           let component: ReactRenderer<SlashCommandMenuRef> | null = null
           let unmount: (() => void) | null = null
 

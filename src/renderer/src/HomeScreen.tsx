@@ -50,15 +50,21 @@ export function HomeScreen({
     reload()
   }, [reload])
 
+  function openModal(next: Modal): void {
+    setModalError(null)
+    setModal(next)
+  }
+
   function closeModal(): void {
     setModal(null)
     setModalError(null)
   }
 
-  // Refreshes only what changed rather than the whole browser (reload, used
-  // just for the initial fetch) - a full reload also resets expandedCourse,
-  // which would collapse the course you were just looking at right out
-  // from under you after a rename or delete.
+  // submitRename and confirmDelete both refresh only what changed
+  // (refreshCourses/refreshDecks) rather than the whole browser (reload,
+  // used just for the initial fetch) - a full reload also resets
+  // expandedCourse, which would collapse the course you were just looking
+  // at right out from under you after a rename or delete.
   async function submitRename(newName: string): Promise<void> {
     if (!modal) return
     try {
@@ -106,30 +112,22 @@ export function HomeScreen({
         currentDeck={lastDeck}
         onToggleCourse={toggleCourse}
         onOpenDeck={onOpenDeck}
-        onRenameCourse={(courseName) => {
-          setModalError(null)
-          setModal({
+        onRenameCourse={(courseName) =>
+          openModal({
             kind: 'renameCourse',
             courseName,
             coursePath: joinPath(libraryRoot, courseName)
           })
-        }}
-        onDeleteCourse={(courseName) => {
-          setModalError(null)
-          setModal({
+        }
+        onDeleteCourse={(courseName) =>
+          openModal({
             kind: 'deleteCourse',
             courseName,
             coursePath: joinPath(libraryRoot, courseName)
           })
-        }}
-        onRenameDeck={(deck) => {
-          setModalError(null)
-          setModal({ kind: 'renameDeck', deck })
-        }}
-        onDeleteDeck={(deck) => {
-          setModalError(null)
-          setModal({ kind: 'deleteDeck', deck })
-        }}
+        }
+        onRenameDeck={(deck) => openModal({ kind: 'renameDeck', deck })}
+        onDeleteDeck={(deck) => openModal({ kind: 'deleteDeck', deck })}
       />
       {modal?.kind === 'renameCourse' && (
         <RenamePrompt

@@ -27,6 +27,9 @@ export const Highlight = Mark.create({
     return ['mark', mergeAttributes(HTMLAttributes), 0]
   },
 
+  // TipTap commands are curried: the outer function takes the call's own
+  // arguments (none here), and returns a function that receives the
+  // editor's command context ({ commands }) to actually run it.
   addCommands() {
     return {
       toggleHighlight:

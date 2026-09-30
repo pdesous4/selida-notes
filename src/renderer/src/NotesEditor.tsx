@@ -33,6 +33,31 @@ function runOnMouseDown(editor: Editor, action: (editor: Editor) => void) {
   }
 }
 
+// One entry per bubble menu button - add a new one here rather than a new
+// <button> below, so it automatically gets the same mousedown/selection
+// handling (and its safety fix above) as the rest.
+const BUBBLE_MENU_BUTTONS: {
+  label: string
+  icon: React.ReactNode
+  action: (editor: Editor) => void
+}[] = [
+  {
+    label: 'Bold',
+    icon: <strong>B</strong>,
+    action: (editor) => editor.chain().focus().toggleBold().run()
+  },
+  {
+    label: 'Italic',
+    icon: <em>I</em>,
+    action: (editor) => editor.chain().focus().toggleItalic().run()
+  },
+  {
+    label: 'Highlight',
+    icon: <mark>H</mark>,
+    action: (editor) => editor.chain().focus().toggleHighlight().run()
+  }
+]
+
 export function NotesEditor({
   initialContent,
   onReady,
@@ -72,36 +97,17 @@ export function NotesEditor({
       {editor && (
         <BubbleMenu editor={editor} options={{ placement: 'top' }}>
           <div className="bubble-menu">
-            <button
-              type="button"
-              aria-label="Bold"
-              className="bubble-menu-button"
-              onMouseDown={runOnMouseDown(editor, (editor) =>
-                editor.chain().focus().toggleBold().run()
-              )}
-            >
-              <strong>B</strong>
-            </button>
-            <button
-              type="button"
-              aria-label="Italic"
-              className="bubble-menu-button"
-              onMouseDown={runOnMouseDown(editor, (editor) =>
-                editor.chain().focus().toggleItalic().run()
-              )}
-            >
-              <em>I</em>
-            </button>
-            <button
-              type="button"
-              aria-label="Highlight"
-              className="bubble-menu-button"
-              onMouseDown={runOnMouseDown(editor, (editor) =>
-                editor.chain().focus().toggleHighlight().run()
-              )}
-            >
-              <mark>H</mark>
-            </button>
+            {BUBBLE_MENU_BUTTONS.map(({ label, icon, action }) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                className="bubble-menu-button"
+                onMouseDown={runOnMouseDown(editor, action)}
+              >
+                {icon}
+              </button>
+            ))}
           </div>
         </BubbleMenu>
       )}
