@@ -344,6 +344,9 @@ body {
 }
 
 .hotkeys-guide-trigger {
+  /* Hidden for now (temporary, per request) - flip back to a normal
+     `position: fixed` to restore it. */
+  display: none;
   position: fixed;
   top: 12px;
   right: 12px;
