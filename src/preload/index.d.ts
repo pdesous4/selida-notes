@@ -2,6 +2,7 @@ import { ElectronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
+import type { SearchResult } from '../shared/search'
 
 interface SelidaAPI {
   getLibraryRoot: () => Promise<string | null>
@@ -14,6 +15,7 @@ interface SelidaAPI {
   deleteCourse: (coursePath: string) => Promise<void>
   renameDeck: (notesPath: string, newName: string) => Promise<string>
   deleteDeck: (notesPath: string) => Promise<void>
+  search: (libraryRoot: string, query: string) => Promise<SearchResult[]>
   pickPdfFile: () => Promise<string | null>
   readFileBytes: (filePath: string) => Promise<Uint8Array>
   importDeck: (request: ImportDeckRequest) => Promise<ImportDeckResult>

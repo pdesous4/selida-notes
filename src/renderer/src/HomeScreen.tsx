@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { DeckSummary } from '../../shared/deck'
+import type { SearchResult } from '../../shared/search'
 import { CourseDeckList } from './CourseDeckList'
+import { SearchResults } from './SearchResults'
 import { useCourseBrowser } from './use-course-browser'
 import { RenamePrompt } from './RenamePrompt'
 import { ConfirmDeletePrompt } from './ConfirmDeletePrompt'
 import { joinPath, baseName } from './join-path'
+
+const SEARCH_DEBOUNCE_MS = 250
 
 interface HomeScreenProps {
   libraryRoot: string
@@ -13,7 +17,7 @@ interface HomeScreenProps {
   // your way back in, not because Home tracks "the current deck" itself.
   lastCourse: string
   lastDeck: string
-  onOpenDeck: (coursePath: string, notesPath: string) => void
+  onOpenDeck: (coursePath: string, notesPath: string, page?: number) => void
   onImportNewDeck: () => void
 }
 
@@ -43,12 +47,39 @@ export function HomeScreen({
   } = useCourseBrowser(libraryRoot)
   const [modal, setModal] = useState<Modal>(null)
   const [modalError, setModalError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  // null (not searching) vs [] (searched, no matches) are genuinely
+  // different states - the empty-array case still needs to render
+  // "No matches." instead of the course browser.
+  const [searchResults, setSearchResults] = useState<SearchResult[] | null>(null)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // reload is stable per libraryRoot (see useCourseBrowser), so this only
   // re-fetches when the library root actually changes, not on every render.
   useEffect(() => {
     reload()
   }, [reload])
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+    }
+  }, [])
+
+  function handleQueryChange(value: string): void {
+    setQuery(value)
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
+
+    const trimmed = value.trim()
+    if (trimmed.length === 0) {
+      setSearchResults(null)
+      return
+    }
+
+    searchTimerRef.current = setTimeout(async () => {
+      setSearchResults(await window.api.search(libraryRoot, trimmed))
+    }, SEARCH_DEBOUNCE_MS)
+  }
 
   function openModal(next: Modal): void {
     setModalError(null)
@@ -101,34 +132,50 @@ export function HomeScreen({
   return (
     <div className="home-screen">
       <h1>Selida Notes</h1>
-      <button className="course-deck-list-import" onClick={onImportNewDeck}>
-        Import a new deck...
-      </button>
-      <CourseDeckList
-        courses={courses}
-        decksByCourse={decksByCourse}
-        expandedCourse={expandedCourse}
-        currentCourse={lastCourse}
-        currentDeck={lastDeck}
-        onToggleCourse={toggleCourse}
-        onOpenDeck={onOpenDeck}
-        onRenameCourse={(courseName) =>
-          openModal({
-            kind: 'renameCourse',
-            courseName,
-            coursePath: joinPath(libraryRoot, courseName)
-          })
-        }
-        onDeleteCourse={(courseName) =>
-          openModal({
-            kind: 'deleteCourse',
-            courseName,
-            coursePath: joinPath(libraryRoot, courseName)
-          })
-        }
-        onRenameDeck={(deck) => openModal({ kind: 'renameDeck', deck })}
-        onDeleteDeck={(deck) => openModal({ kind: 'deleteDeck', deck })}
+      <input
+        type="search"
+        className="home-search-input"
+        placeholder="Search your notes..."
+        value={query}
+        onChange={(event) => handleQueryChange(event.target.value)}
       />
+      {searchResults !== null ? (
+        <SearchResults
+          results={searchResults}
+          onOpenResult={(result) => onOpenDeck(result.coursePath, result.notesPath, result.page)}
+        />
+      ) : (
+        <>
+          <button className="course-deck-list-import" onClick={onImportNewDeck}>
+            Import a new deck...
+          </button>
+          <CourseDeckList
+            courses={courses}
+            decksByCourse={decksByCourse}
+            expandedCourse={expandedCourse}
+            currentCourse={lastCourse}
+            currentDeck={lastDeck}
+            onToggleCourse={toggleCourse}
+            onOpenDeck={onOpenDeck}
+            onRenameCourse={(courseName) =>
+              openModal({
+                kind: 'renameCourse',
+                courseName,
+                coursePath: joinPath(libraryRoot, courseName)
+              })
+            }
+            onDeleteCourse={(courseName) =>
+              openModal({
+                kind: 'deleteCourse',
+                courseName,
+                coursePath: joinPath(libraryRoot, courseName)
+              })
+            }
+            onRenameDeck={(deck) => openModal({ kind: 'renameDeck', deck })}
+            onDeleteDeck={(deck) => openModal({ kind: 'deleteDeck', deck })}
+          />
+        </>
+      )}
       {modal?.kind === 'renameCourse' && (
         <RenamePrompt
           title="Rename course"

@@ -18,7 +18,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 - Selectable slide text that can be dropped into notes as a quote.
 - Real formatting in notes - bold, lists, tables, math, highlights - not just plain text.
 - Notes survive the app: plain Markdown files a person can open in Obsidian or diff in git.
-- Search across a whole course, not just one deck.
+- Search across a whole course, not just one deck. **Done** - search actually covers the whole library (every course), a superset of the original goal; see "Search" below.
 
 ## Non-goals for now
 
@@ -40,7 +40,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 | UI            | Proposed | TypeScript, React, Vite.                                                                                                                                                                                                                                                                                               |
 | Editor        | Decided  | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block.                                                                                                                                                                      |
 | PDF and math  | Decided  | PDF.js for slide rendering/extraction; KaTeX for math (via `@tiptap/extension-mathematics`) in the notes editor.                                                                                                                                                                                                       |
-| Storage       | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide).                                                                                                                                                        |
+| Storage       | Decided  | Markdown files plus an assets folder per course as the source of truth. One Markdown file per deck (not per slide). Search (below) reads these files directly rather than maintaining a separate index.                                                                                                                |
 | License       | Decided  | MIT.                                                                                                                                                                                                                                                                                                                   |
 | Capture mode  | Decided  | Chosen per deck at import time. **Continuous** (default): every slide section starts empty; the student snips what they want from a slide into their notes (snip the whole slide to capture it whole). **Slide-by-slide**: every slide section is pre-filled with its image and extracted text, as originally shipped. |
 
@@ -88,6 +88,12 @@ Each course and deck row in `CourseDeckList.tsx` also has Rename and Delete acti
 The course/deck listing (`CourseDeckList.tsx`) and its data-fetching (`use-course-browser.ts`) refresh only what changed after a rename or delete (`refreshCourses`/`refreshDecks`) rather than the full listing (`reload`, used just for the initial fetch) - a full reload also collapses every expanded course, which would visibly close the one you were just looking at right after you renamed or deleted something in it.
 
 `<NotesEditor>` is keyed on the open deck's notes path (`src/renderer/src/App.tsx`): switching decks without leaving the editor screen would otherwise leave it mounted, and TipTap's `useEditor` only reads its initial content once at mount - without the key, the editor would silently keep showing the previous deck's content after a switch.
+
+## Search
+
+A search box at the top of the Home screen (typing debounces 250ms, then searches) finds matches across every course and deck in the library, not just the one you have open. There's no separate search index to build or keep in sync: `src/main/search.ts` walks every course folder, parses each deck's `.md` file with the same `parseNotesDocument` the editor uses, and matches the query against each slide's own typed notes and its pre-filled extracted text (`src/notes-format/search.ts`'s `searchSlides`, plain case-insensitive substring matching - no stemming or ranking). Simple rather than scalable, deliberately: a personal collection of course notes is at most a few dozen decks, well within what a fresh file walk can search on every keystroke, and it can never go stale the way a maintained index could.
+
+Results are grouped by course/deck with a short snippet, capped at 50 total so a broad query against a large library doesn't return an unusably long list. Clicking one opens that deck and scrolls straight to the matching slide, the same way advancing the slide viewer does (`goToSlideSection`) - `handleOpenDeck` in `App.tsx` takes an optional target page for this, queued in a ref and consumed once the newly-opened deck's editor instance actually exists (it remounts fresh per deck, so the jump can't happen any earlier than that).
 
 ## Keyboard shortcuts
 

@@ -6,9 +6,11 @@ import { importDeck } from './import-writer'
 import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
+import { searchLibrary } from './search'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
+import type { SearchResult } from '../shared/search'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -85,6 +87,12 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle('library:deleteDeck', (_event, notesPath: string) => deleteDeck(notesPath))
+
+  ipcMain.handle(
+    'library:search',
+    (_event, libraryRoot: string, query: string): Promise<SearchResult[]> =>
+      searchLibrary(libraryRoot, query)
+  )
 
   ipcMain.handle('notes:readFile', (_event, notesPath: string): Promise<string> =>
     readNotesFile(notesPath)

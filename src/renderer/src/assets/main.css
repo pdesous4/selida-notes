@@ -499,6 +499,52 @@ body {
   margin-bottom: 24px;
 }
 
+.home-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  background: var(--ev-c-gray-3);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+}
+
+.search-result-location {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ev-c-text-2);
+}
+
+.search-result-snippet {
+  font-size: 14px;
+}
+
+.search-results-empty {
+  color: var(--ev-c-text-2);
+  font-size: 14px;
+}
+
 .math-prompt-panel {
   width: min(360px, 90vw);
 }

@@ -126,6 +126,11 @@ function App(): React.JSX.Element {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const deckInfoRef = useRef<DeckInfo | null>(null)
   const editorScreenRef = useRef<HTMLDivElement>(null)
+  // Set right before opening a deck to a specific slide (a search result),
+  // and consumed in NotesEditor's onReady below - the editor for that deck
+  // doesn't exist yet at the point handleOpenDeck runs (it mounts fresh,
+  // keyed on notesPath), so the jump has to wait until it does.
+  const pendingJumpPageRef = useRef<number | null>(null)
   // Mirrors slideViewerWidth so the pointerup handler (which only fires
   // once, at the end of a drag) can persist the final value without
   // needing to be re-created on every intermediate update during the drag.
@@ -322,13 +327,18 @@ function App(): React.JSX.Element {
     ensureSlideSectionEndsWithParagraph(editor, currentPage)
   }
 
-  async function handleOpenDeck(coursePath: string, notesPath: string): Promise<void> {
+  async function handleOpenDeck(
+    coursePath: string,
+    notesPath: string,
+    targetPage?: number
+  ): Promise<void> {
     if (screen.kind === 'editor') await flushNow()
 
     const editorScreen = await loadDeck(coursePath, notesPath)
     deckInfoRef.current = deckInfoFrom(editorScreen)
     await window.api.setLastOpenedDeck({ coursePath, notesPath })
-    setCurrentPage(editorScreen.slides[0]?.page ?? 1)
+    pendingJumpPageRef.current = targetPage ?? null
+    setCurrentPage(targetPage ?? editorScreen.slides[0]?.page ?? 1)
     previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(editorScreen)
@@ -491,6 +501,10 @@ function App(): React.JSX.Element {
         initialContent={screen.content}
         onReady={(editor) => {
           editorRef.current = editor
+          if (pendingJumpPageRef.current !== null) {
+            goToSlideSection(editor, pendingJumpPageRef.current)
+            pendingJumpPageRef.current = null
+          }
         }}
         onChange={scheduleSave}
         onCursorSlideChange={handleCursorSlideChange}
