@@ -9,6 +9,9 @@ export interface SlideNote {
   imagePath: string
   imageAlt: string
   extractedText: string
+  // Starred for later review (spec.md's "review mode" idea). Purely a flag
+  // on the section; browsing starred slides is not implemented yet.
+  bookmarked: boolean
   notes: string
 }
 

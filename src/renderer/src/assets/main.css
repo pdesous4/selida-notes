@@ -69,13 +69,104 @@ body {
 .notes-editor {
   flex: 1;
   height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.notes-editor-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 0 24px;
 }
 
-.notes-editor .ProseMirror {
+.notes-editor-scroll .ProseMirror {
   outline: none;
   padding-bottom: 40vh;
+}
+
+.bubble-menu {
+  display: flex;
+  gap: 2px;
+  background: var(--color-background-soft);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.bubble-menu-button {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.bubble-menu-button:hover {
+  background: var(--ev-c-gray-3);
+}
+
+.bubble-menu-button mark {
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+
+.slash-menu {
+  min-width: 220px;
+  max-width: 280px;
+  background: var(--color-background-soft);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.slash-menu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 10px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.slash-menu-item-active {
+  background: var(--ev-c-gray-3);
+}
+
+.slash-menu-item-title {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.slash-menu-item-description {
+  font-size: 12px;
+  color: var(--ev-c-text-2);
+}
+
+.slash-menu-empty {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--ev-c-text-2);
 }
 
 [data-slide-section] {
@@ -90,12 +181,33 @@ body {
   border-top: none;
 }
 
+.slide-section-toprow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
 .slide-section-heading {
-  margin: 0 0 8px;
+  margin: 0;
   opacity: 0.7;
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.slide-bookmark-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--ev-c-text-2);
+}
+
+.slide-bookmark-toggle[aria-pressed='true'] {
+  color: #e0b040;
 }
 
 .slide-section-image {
@@ -125,6 +237,96 @@ body {
   border: 1px solid var(--color-background-mute);
 }
 
+/* Rich text within a slide's free-form notes (spec.md "Notes format"). */
+
+.notes-editor-scroll blockquote {
+  margin: 8px 0;
+  padding: 4px 12px;
+  border-left: 3px solid var(--ev-c-gray-2);
+  color: var(--ev-c-text-2);
+}
+
+.notes-editor-scroll code {
+  background: var(--ev-c-gray-3);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-size: 0.9em;
+}
+
+.notes-editor-scroll pre {
+  background: var(--ev-c-gray-3);
+  border-radius: 6px;
+  padding: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.notes-editor-scroll pre code {
+  background: none;
+  padding: 0;
+}
+
+.notes-editor-scroll mark {
+  background: #e0c040;
+  color: #1b1b1f;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.notes-editor-scroll a {
+  color: #6aa8ff;
+}
+
+.notes-editor-scroll table {
+  border-collapse: collapse;
+  margin: 8px 0;
+  width: 100%;
+}
+
+.notes-editor-scroll th,
+.notes-editor-scroll td {
+  border: 1px solid var(--ev-c-gray-2);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.notes-editor-scroll th {
+  background: var(--ev-c-gray-3);
+  font-weight: 600;
+}
+
+/* base.css resets ul { list-style: none } for the app's own chrome (course
+   lists, etc.) - restore real bullets for a student's own lists. */
+.notes-editor-scroll ul:not([data-type='taskList']) {
+  list-style: disc;
+  padding-left: 24px;
+}
+
+.notes-editor-scroll ol {
+  padding-left: 24px;
+}
+
+.notes-editor-scroll ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.notes-editor-scroll ul[data-type='taskList'] li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.notes-editor-scroll li[data-checked='true'] > div > p {
+  text-decoration: line-through;
+  color: var(--ev-c-text-3);
+}
+
+.notes-editor-scroll .block-math {
+  margin: 8px 0;
+}
+
 .hotkeys-guide-trigger {
   position: fixed;
   top: 12px;
@@ -144,7 +346,8 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -154,7 +357,8 @@ body {
 .modal-panel {
   background: var(--color-background-soft);
   border: 1px solid var(--ev-c-gray-2);
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   padding: 24px;
 }
 
@@ -255,4 +459,44 @@ body {
   font-size: 13px;
   color: var(--ev-c-text-2);
   padding: 4px 0;
+}
+
+.math-prompt-panel {
+  width: min(360px, 90vw);
+}
+
+.math-prompt-panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--ev-c-text-2);
+  margin-bottom: 8px;
+}
+
+.math-prompt-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  margin-bottom: 16px;
+  background: var(--ev-c-gray-3);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 4px;
+  color: var(--color-text);
+  font-family: monospace;
+}
+
+.math-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.math-prompt-actions button[type='submit'] {
+  background: #e05252;
+  border-color: #e05252;
+  color: white;
+}
+
+.math-prompt-actions button[type='submit']:hover {
+  background: #c94545;
+  border-color: #c94545;
 }

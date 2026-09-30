@@ -43,6 +43,7 @@ export async function importDeck(request: ImportDeckRequest): Promise<ImportDeck
             imagePath: '',
             imageAlt: '',
             extractedText: '',
+            bookmarked: false,
             notes: ''
           }
         : {
@@ -51,6 +52,7 @@ export async function importDeck(request: ImportDeckRequest): Promise<ImportDeck
             imagePath: `assets/${imageName}`,
             imageAlt: `slide ${slide.page}`,
             extractedText: slide.extractedText,
+            bookmarked: false,
             notes: ''
           }
     )

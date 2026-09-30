@@ -7,6 +7,7 @@ export interface SlideSectionAttrs {
   imageAlt: string
   imageUrl: string
   extractedText: string
+  bookmarked: boolean
 }
 
 // Holds one slide's image and extracted text as fixed, non-editable
@@ -16,7 +17,10 @@ export interface SlideSectionAttrs {
 export const SlideSection = Node.create({
   name: 'slideSection',
   group: 'block',
-  content: '(paragraph|noteImage)+',
+  // Any block-level content (paragraphs, lists, tables, headings, math,
+  // snipped images, ...) is allowed - this is the "rich" free-form notes
+  // area, not just plain text.
+  content: 'block+',
   isolating: true,
   defining: true,
 
@@ -27,7 +31,8 @@ export const SlideSection = Node.create({
       imagePath: { default: '' },
       imageAlt: { default: '' },
       imageUrl: { default: '' },
-      extractedText: { default: '' }
+      extractedText: { default: '' },
+      bookmarked: { default: false }
     }
   },
 
@@ -49,7 +54,23 @@ export const SlideSection = Node.create({
         'data-page': attrs.page,
         id: `slide-section-${attrs.page}`
       }),
-      ['h2', { class: 'slide-section-heading', contenteditable: 'false' }, `Slide ${attrs.page}`],
+      [
+        'div',
+        { class: 'slide-section-toprow', contenteditable: 'false' },
+        ['h2', { class: 'slide-section-heading' }, `Slide ${attrs.page}`],
+        [
+          'button',
+          {
+            type: 'button',
+            class: 'slide-bookmark-toggle',
+            'data-bookmark-toggle': '',
+            'data-page': attrs.page,
+            'aria-pressed': attrs.bookmarked ? 'true' : 'false',
+            title: attrs.bookmarked ? 'Remove bookmark' : 'Bookmark this slide'
+          },
+          attrs.bookmarked ? '★' : '☆'
+        ]
+      ],
       ...(hasHeader
         ? [
             [

@@ -38,5 +38,21 @@ export const NoteImage = Node.create({
         alt: attrs.alt
       })
     ]
+  },
+
+  // `url` is an app-internal selida-asset:// URL, resolved from `path` at
+  // load time (see fixNoteImageUrls in notes-doc-bridge.ts) - it never
+  // belongs in the saved file, so only `path`/`alt` round-trip here.
+  renderMarkdown(node) {
+    const attrs = node.attrs as NoteImageAttrs | undefined
+    return `![${attrs?.alt ?? ''}](${attrs?.path ?? ''})`
+  },
+
+  parseMarkdown(token) {
+    const imageToken = token as { href?: string; text?: string }
+    return {
+      type: 'noteImage',
+      attrs: { path: imageToken.href ?? '', alt: imageToken.text ?? '', url: '' }
+    }
   }
 })

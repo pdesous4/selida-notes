@@ -16,6 +16,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 - Live lecture use: keyboard-first, never loses a keystroke, never blocks typing on a slow render.
 - Snip a region of a slide (diagram, graph, code) into the notes as an image, linked back to its slide.
 - Selectable slide text that can be dropped into notes as a quote.
+- Real formatting in notes - bold, lists, tables, math, highlights - not just plain text.
 - Notes survive the app: plain Markdown files a person can open in Obsidian or diff in git.
 - Search across a whole course, not just one deck.
 
@@ -38,7 +39,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 | Desktop shell | Decided  | Electron. Tauri was a real option for Windows-only, but Electron makes later Mac and Linux support easier.                                                                                                                                                                                                             |
 | UI            | Proposed | TypeScript, React, Vite.                                                                                                                                                                                                                                                                                               |
 | Editor        | Decided  | TipTap (ProseMirror-based). Check licenses of the specific packages/add-ons used, since some may not be permissive. Needs a custom "slide" block.                                                                                                                                                                      |
-| PDF and math  | Proposed | PDF.js and KaTeX.                                                                                                                                                                                                                                                                                                      |
+| PDF and math  | Decided  | PDF.js for slide rendering/extraction; KaTeX for math (via `@tiptap/extension-mathematics`) in the notes editor.                                                                                                                                                                                                       |
 | Storage       | Proposed | Markdown files plus an assets folder per course as the source of truth; SQLite full-text index on top, rebuildable. One Markdown file per deck (not per slide).                                                                                                                                                        |
 | License       | Decided  | MIT.                                                                                                                                                                                                                                                                                                                   |
 | Capture mode  | Decided  | Chosen per deck at import time. **Continuous** (default): every slide section starts empty; the student snips what they want from a slide into their notes (snip the whole slide to capture it whole). **Slide-by-slide**: every slide section is pre-filled with its image and extracted text, as originally shipped. |
@@ -56,11 +57,23 @@ Goal: something usable in a real lecture, and small enough to finish.
 
 Done means: the author can open a real lecture deck, take notes through a lecture, close the app, reopen it, and lose nothing. Verified with e2e tests against real lecture decks (see `e2e/`), including a close-and-reopen test and a test that closes immediately after typing to prove the close-time flush (not just the debounce) is what saves the text.
 
-Known gaps left for a later slice: rich text formatting (bold, lists, etc.) is intentionally disabled since the notes format doesn't persist it yet.
-
 ## Notes format
 
 Settled for slice 1 and implemented in `src/notes-format/` (parse, serialize, fingerprint, file name sanitization, with unit tests). Full schema: `docs/notes-format.md`.
+
+## Rich text
+
+The notes area supports real formatting, not just plain text: bold/italic/strikethrough, headings, lists (including task checkboxes), blockquotes, code, links, tables, `==highlights==`, and KaTeX math (inline and block). Typing/keyboard shortcuts work the normal Markdown-style way wherever one exists (`**bold**`, `- ` for a list, `Ctrl+B`, ...). For the rest, the interaction is Notion-style rather than a toolbar:
+
+- Selecting text pops up a small floating bubble menu right above the selection (Bold, Italic, Highlight) - `NotesEditor.tsx`, via `@tiptap/react`'s `BubbleMenu`.
+- Typing `/` at the start of a block opens a filtered command menu (Heading, Bullet list, Numbered list, Task list, Blockquote, Code block, Table, Math) for block-level inserts that have no natural typing shortcut - `tiptap/slash-command.ts` (built on `@tiptap/suggestion`, the same utility behind TipTap's own Mention extension) and `SlashCommandMenu.tsx`. Table and Math are only reachable this way (or Math's own `$$...$$` input rule); there's no toolbar equivalent anymore.
+- Math, specifically, opens a small modal for the LaTeX (`MathPrompt.tsx`) rather than inserting anything itself from the slash menu, since it's the one item that needs free-text input.
+
+It all round-trips through the saved Markdown file (see `docs/notes-format.md`'s "Rich text" section for exactly what's supported and how the conversion works).
+
+A star button in each slide's heading bookmarks it for later review (the slide marker's `bookmarked` flag) - just the flag and the toggle for now; an actual "browse starred slides" screen stays a later-ideas item (see "Review mode" below).
+
+While building this, found and fixed a real data-loss bug: selecting already-typed text, applying a format, then continuing with a native cursor command (End, an arrow key) - an entirely ordinary "format what I just wrote, then keep typing" flow - could silently delete the text that had just been selected and formatted. Root cause not fully pinned down (a ProseMirror/TipTap selection-sync issue, reproducible even via a pure keyboard shortcut with no toolbar involved), but reliably worked around by collapsing the selection immediately after any such command runs (see the `runOnMouseDown` comment in `NotesEditor.tsx`, and the same pattern in `MathPrompt.tsx`). Covered by a regression test in `e2e/rich-text.spec.ts` that reproduces this exact sequence.
 
 ## Switching courses and decks
 

@@ -1,10 +1,11 @@
 import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { useEffect } from 'react'
+import { BubbleMenu } from '@tiptap/react/menus'
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { JSONContent, Editor } from '@tiptap/core'
-import { SlideSection } from './tiptap/slide-section'
-import { NoteImage } from './tiptap/note-image'
-import { currentSlideSectionPage } from './tiptap/navigate'
+import 'katex/dist/katex.min.css'
+import { createNoteExtensions } from './tiptap/extensions'
+import { currentSlideSectionPage, toggleBookmark } from './tiptap/navigate'
+import { MathPrompt } from './MathPrompt'
 
 interface NotesEditorProps {
   initialContent: JSONContent
@@ -13,35 +14,35 @@ interface NotesEditorProps {
   onCursorSlideChange: (page: number) => void
 }
 
-// Rich formatting (bold, lists, headings, ...) is disabled: the notes
-// format only persists plain text per slide section right now (see
-// docs/notes-format.md), so offering formatting that silently vanishes on
-// the next reload would be worse than not offering it.
+// onMouseDown+preventDefault (rather than onClick) stops the button from
+// ever taking DOM focus away from the editor in the first place - good
+// practice for any ProseMirror-based menu.
+//
+// Separately: toggling a mark on a selected range leaves that range
+// selected (normal, expected). But if the *next* thing the student does is
+// a native cursor command like End or an arrow key - a completely ordinary
+// "select some text, format it, keep typing" flow - it can silently delete
+// the text they just formatted, reproducibly. Collapsing the selection to
+// its own end right after the command avoids ever leaving that lingering
+// range for a native key command to trip over.
+function runOnMouseDown(editor: Editor, action: (editor: Editor) => void) {
+  return (event: ReactMouseEvent<HTMLButtonElement>): void => {
+    event.preventDefault()
+    action(editor)
+    editor.commands.setTextSelection(editor.state.selection.to)
+  }
+}
+
 export function NotesEditor({
   initialContent,
   onReady,
   onChange,
   onCursorSlideChange
 }: NotesEditorProps): React.JSX.Element {
+  const [mathPromptEditor, setMathPromptEditor] = useState<Editor | null>(null)
+
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        bold: false,
-        italic: false,
-        strike: false,
-        code: false,
-        codeBlock: false,
-        heading: false,
-        bulletList: false,
-        orderedList: false,
-        listItem: false,
-        blockquote: false,
-        horizontalRule: false,
-        hardBreak: false
-      }),
-      SlideSection,
-      NoteImage
-    ],
+    extensions: createNoteExtensions({ onOpenMathPrompt: setMathPromptEditor }),
     content: initialContent,
     onUpdate: onChange,
     onSelectionUpdate: ({ editor }) => {
@@ -54,5 +55,62 @@ export function NotesEditor({
     if (editor) onReady(editor)
   }, [editor, onReady])
 
-  return <EditorContent editor={editor} className="notes-editor" />
+  useEffect(() => {
+    if (!editor) return
+    function handleClick(event: MouseEvent): void {
+      const toggle = (event.target as HTMLElement).closest<HTMLElement>('[data-bookmark-toggle]')
+      if (!toggle || !editor) return
+      toggleBookmark(editor, Number(toggle.dataset.page))
+    }
+    const dom = editor.view.dom
+    dom.addEventListener('click', handleClick)
+    return () => dom.removeEventListener('click', handleClick)
+  }, [editor])
+
+  return (
+    <div className="notes-editor">
+      {editor && (
+        <BubbleMenu editor={editor} options={{ placement: 'top' }}>
+          <div className="bubble-menu">
+            <button
+              type="button"
+              aria-label="Bold"
+              className="bubble-menu-button"
+              onMouseDown={runOnMouseDown(editor, (editor) =>
+                editor.chain().focus().toggleBold().run()
+              )}
+            >
+              <strong>B</strong>
+            </button>
+            <button
+              type="button"
+              aria-label="Italic"
+              className="bubble-menu-button"
+              onMouseDown={runOnMouseDown(editor, (editor) =>
+                editor.chain().focus().toggleItalic().run()
+              )}
+            >
+              <em>I</em>
+            </button>
+            <button
+              type="button"
+              aria-label="Highlight"
+              className="bubble-menu-button"
+              onMouseDown={runOnMouseDown(editor, (editor) =>
+                editor.chain().focus().toggleHighlight().run()
+              )}
+            >
+              <mark>H</mark>
+            </button>
+          </div>
+        </BubbleMenu>
+      )}
+      <div className="notes-editor-scroll">
+        <EditorContent editor={editor} />
+      </div>
+      {mathPromptEditor && (
+        <MathPrompt editor={mathPromptEditor} onClose={() => setMathPromptEditor(null)} />
+      )}
+    </div>
+  )
 }

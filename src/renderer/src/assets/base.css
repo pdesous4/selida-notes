@@ -65,3 +65,37 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* Base look for an ordinary button (course/deck pickers, hotkeys guide,
+   modal actions, ...). Anything that needs to look different (the bubble
+   menu, the slash menu, the bookmark star) overrides this with its own,
+   more specific class - the cascade takes care of it, since those all key
+   off a class rather than the bare element. */
+button {
+  font: inherit;
+  color: var(--ev-button-alt-text);
+  background: var(--ev-button-alt-bg);
+  border: 1px solid var(--ev-button-alt-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+button:hover:not(:disabled) {
+  color: var(--ev-button-alt-hover-text);
+  background: var(--ev-button-alt-hover-bg);
+  border-color: var(--ev-button-alt-hover-border);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ev-c-gray-1);
+  outline-offset: 1px;
+}

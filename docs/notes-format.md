@@ -60,11 +60,12 @@ or has **no header**, going straight from the heading to free-form notes:
 
 - The HTML comment is the machine-readable anchor for the section: `page` is
   the slide's page number in the deck at import time, `fp` is a short
-  fingerprint of the slide's extracted text (see below), and the optional
-  `noheader` token marks a section with no pre-filled image or quote.
-  Neither the heading, the image line, nor the blockquote is parsed for
-  meaning beyond their fixed positions — the comment is the source of
-  truth.
+  fingerprint of the slide's extracted text (see below), and two optional,
+  order-independent flag tokens can follow: `noheader` (no pre-filled image
+  or quote - see below) and `bookmarked` (the slide is starred, via the
+  star button in its heading, for later review). Neither the heading, the
+  image line, nor the blockquote is parsed for meaning beyond their fixed
+  positions — the comment is the source of truth.
 - The `## Slide N` heading is for human readability only.
 - In a filled section, the image line links to the cropped slide image in
   `assets/`, and the blockquote holds the text PDF.js extracted from the
@@ -75,10 +76,32 @@ or has **no header**, going straight from the heading to free-form notes:
   from this section unless the student snips it in.
 - Everything after the header (or, for `noheader`, right after the heading's
   blank line), up to the next slide marker (or end of file), is the
-  student's own notes for that slide. This region is free-form Markdown —
-  headings, lists, snipped images, math — and is treated as an opaque block
-  by the parser. A snipped image is written here as a normal
+  student's own notes for that slide. This region is free-form Markdown and
+  is treated as an opaque block by the parser: `src/notes-format/` never
+  looks inside it, so any Markdown the editor can produce round-trips
+  through this layer untouched. See "Rich text" below for what that
+  actually includes. A snipped image is written here as a normal
   `![alt](assets/...)` line, whether the section is filled or not.
+
+## Rich text
+
+The free-form notes region supports real Markdown, not just plain text:
+bold/italic/strikethrough, headings (levels 3-6 only - 1-2 are reserved for
+the slide's own `## Slide N` heading), lists (including `- [ ]` task
+lists), blockquotes, inline and fenced code, links, tables (GFM pipe
+syntax), `==highlighted text==`, and math (`$inline$` / `$$block$$`,
+rendered with KaTeX, matching the "Decisions" table's choice of KaTeX for
+math).
+
+The conversion between this Markdown and the editor's rich content happens
+in `src/renderer/src/notes-doc-bridge.ts`, via `@tiptap/markdown` running in
+a small headless (never displayed) editor instance that shares its
+extension list with the real one (`src/renderer/src/tiptap/extensions.ts`),
+so anything the real editor can produce, the converter can read back. The
+one exception is `==highlighted text==`: the official Highlight extension
+has no built-in Markdown support, so `src/renderer/src/tiptap/highlight.ts`
+adds it by hand (without this, highlighted text would be silently dropped
+from the saved file, not just unhighlighted).
 
 ## Capture modes
 

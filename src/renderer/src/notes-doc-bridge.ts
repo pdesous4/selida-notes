@@ -1,46 +1,52 @@
-import type { JSONContent, Editor } from '@tiptap/core'
+import { Editor, type JSONContent } from '@tiptap/core'
 import type { NotesDocument, SlideNote } from '../../notes-format'
 import { toAssetUrl } from '../../shared/asset-url'
 import { joinPath } from './join-path'
+import { createNoteExtensions } from './tiptap/extensions'
 import type { SlideSectionAttrs } from './tiptap/slide-section'
 import type { NoteImageAttrs } from './tiptap/note-image'
 
-const IMAGE_LINE_RE = /^!\[([^\]]*)\]\(([^)]*)\)$/
+// A detached (unmounted) editor used purely to convert between Markdown
+// text and TipTap's JSON doc shape for one slide's free-form notes - never
+// shown on screen. Reused across calls (creating one is not free: it sets
+// up the same schema, including KaTeX and table support, as the real
+// editor). Shares createNoteExtensions with the real NotesEditor so both
+// understand exactly the same set of node/mark types.
+let converter: Editor | null = null
+function getConverter(): Editor {
+  if (!converter) {
+    converter = new Editor({ extensions: createNoteExtensions() })
+  }
+  return converter
+}
 
-function textToContentNodes(text: string, coursePath: string): JSONContent[] {
-  const lines = text.length > 0 ? text.split('\n') : ['']
-
-  return lines.map((line) => {
-    const image = line.match(IMAGE_LINE_RE)
-    if (image) {
-      const [, alt, path] = image
-      return {
-        type: 'noteImage',
-        attrs: { path, alt, url: toAssetUrl(joinPath(coursePath, path)) } satisfies NoteImageAttrs
-      }
+// noteImage's `path` (portable, relative to the course folder) is what's
+// actually saved; `url` is an app-internal selida-asset:// URL resolved
+// here, after parsing, since the generic Markdown parser has no idea what
+// a "course path" is.
+function fixNoteImageUrls(nodes: JSONContent[], coursePath: string): JSONContent[] {
+  return nodes.map((node) => {
+    if (node.type === 'noteImage') {
+      const attrs = node.attrs as NoteImageAttrs
+      return { ...node, attrs: { ...attrs, url: toAssetUrl(joinPath(coursePath, attrs.path)) } }
     }
-
-    return {
-      type: 'paragraph',
-      content: line.length > 0 ? [{ type: 'text', text: line }] : []
+    if (node.content) {
+      return { ...node, content: fixNoteImageUrls(node.content, coursePath) }
     }
+    return node
   })
 }
 
-function paragraphText(paragraph: JSONContent): string {
-  return (paragraph.content ?? []).map((textNode) => textNode.text ?? '').join('')
+function markdownToContentNodes(markdown: string, coursePath: string): JSONContent[] {
+  const editor = getConverter()
+  editor.commands.setContent(markdown, { contentType: 'markdown' })
+  return fixNoteImageUrls(editor.getJSON().content ?? [], coursePath)
 }
 
-function slideSectionNotesText(slideSection: JSONContent): string {
-  return (slideSection.content ?? [])
-    .map((child) => {
-      if (child.type === 'noteImage') {
-        const attrs = child.attrs as NoteImageAttrs
-        return `![${attrs.alt}](${attrs.path})`
-      }
-      return paragraphText(child)
-    })
-    .join('\n')
+function contentNodesToMarkdown(nodes: JSONContent[]): string {
+  const editor = getConverter()
+  editor.commands.setContent({ type: 'doc', content: nodes })
+  return editor.getMarkdown()
 }
 
 export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: string): JSONContent {
@@ -55,9 +61,10 @@ export function notesDocumentToEditorContent(doc: NotesDocument, coursePath: str
         imageAlt: slide.imageAlt,
         imageUrl:
           slide.imagePath.length > 0 ? toAssetUrl(joinPath(coursePath, slide.imagePath)) : '',
-        extractedText: slide.extractedText
+        extractedText: slide.extractedText,
+        bookmarked: slide.bookmarked
       } satisfies SlideSectionAttrs,
-      content: textToContentNodes(slide.notes, coursePath)
+      content: markdownToContentNodes(slide.notes, coursePath)
     }))
   }
 }
@@ -80,7 +87,8 @@ export function editorContentToNotesDocument(
         imagePath: attrs.imagePath,
         imageAlt: attrs.imageAlt,
         extractedText: attrs.extractedText,
-        notes: slideSectionNotesText(node)
+        bookmarked: attrs.bookmarked,
+        notes: contentNodesToMarkdown(node.content ?? [])
       }
     })
 

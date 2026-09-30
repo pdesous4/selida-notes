@@ -65,3 +65,19 @@ export function ensureSlideSectionEndsWithParagraph(editor: Editor, page: number
   const insertPos = section.pos + section.node.nodeSize - 1
   editor.chain().insertContentAt(insertPos, { type: 'paragraph' }).run()
 }
+
+// Flips the bookmarked flag on a slide's section (the star button in its
+// header). Doesn't move the cursor or focus the editor, since this is a
+// click on a non-editable button, not a text edit.
+export function toggleBookmark(editor: Editor, page: number): void {
+  const section = findSlideSection(editor, page)
+  if (section === null) return
+
+  editor
+    .chain()
+    .command(({ tr }) => {
+      tr.setNodeAttribute(section.pos, 'bookmarked', !section.node.attrs.bookmarked)
+      return true
+    })
+    .run()
+}

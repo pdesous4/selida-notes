@@ -1,9 +1,14 @@
 import type { NotesDocument, SlideNote } from './types'
 
+function markerFlags(slide: SlideNote, extra: string[]): string {
+  const flags = [...extra, ...(slide.bookmarked ? ['bookmarked'] : [])]
+  return flags.map((flag) => ` ${flag}`).join('')
+}
+
 function serializeSlide(slide: SlideNote): string {
   if (slide.imagePath === '') {
     return [
-      `<!-- slide: page=${slide.page} fp="${slide.fingerprint}" noheader -->`,
+      `<!-- slide: page=${slide.page} fp="${slide.fingerprint}"${markerFlags(slide, ['noheader'])} -->`,
       `## Slide ${slide.page}`,
       '',
       slide.notes
@@ -16,7 +21,7 @@ function serializeSlide(slide: SlideNote): string {
     .join('\n')
 
   const lines = [
-    `<!-- slide: page=${slide.page} fp="${slide.fingerprint}" -->`,
+    `<!-- slide: page=${slide.page} fp="${slide.fingerprint}"${markerFlags(slide, [])} -->`,
     `## Slide ${slide.page}`,
     '',
     `![${slide.imageAlt}](${slide.imagePath})`,

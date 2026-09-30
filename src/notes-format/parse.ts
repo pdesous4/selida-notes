@@ -1,10 +1,17 @@
 import type { CaptureMode, NotesDocument, SlideNote } from './types'
 
 const FRONT_MATTER_RE = /^---\n([\s\S]*?)\n---\n/
-const SLIDE_MARKER_RE = /^<!-- slide: page=(\d+) fp="([^"]*)"( noheader)? -->$/
-const SLIDE_MARKER_GLOBAL_RE = /^<!-- slide: page=\d+ fp="[^"]*"( noheader)? -->$/gm
+// The third group captures the marker's optional trailing flag tokens
+// (currently "noheader" and "bookmarked") as one blob, order-independent -
+// see parseFlags below.
+const SLIDE_MARKER_RE = /^<!-- slide: page=(\d+) fp="([^"]*)"((?: \w+)*) -->$/
+const SLIDE_MARKER_GLOBAL_RE = /^<!-- slide: page=\d+ fp="[^"]*"(?: \w+)* -->$/gm
 const HEADING_RE = /^## Slide \d+$/
 const IMAGE_RE = /^!\[([^\]]*)\]\(([^)]*)\)$/
+
+function parseFlags(rawFlags: string): Set<string> {
+  return new Set(rawFlags.trim().split(/\s+/).filter(Boolean))
+}
 
 function parseFrontMatter(block: string): {
   version: 1
@@ -48,15 +55,17 @@ function parseSlideChunk(lines: string[]): SlideNote {
 
   const page = Number(marker[1])
   const fingerprint = marker[2]
-  const noHeader = marker[3] !== undefined
+  const flags = parseFlags(marker[3])
+  const bookmarked = flags.has('bookmarked')
 
-  if (noHeader) {
+  if (flags.has('noheader')) {
     return {
       page,
       fingerprint,
       imagePath: '',
       imageAlt: '',
       extractedText: '',
+      bookmarked,
       notes: lines.slice(3).join('\n')
     }
   }
@@ -80,6 +89,7 @@ function parseSlideChunk(lines: string[]): SlideNote {
     imageAlt: image[1],
     imagePath: image[2],
     extractedText: quoteLines.join('\n'),
+    bookmarked,
     notes: lines.slice(i).join('\n')
   }
 }

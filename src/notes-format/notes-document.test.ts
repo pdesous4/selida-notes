@@ -16,6 +16,7 @@ function sampleDoc(overrides: Partial<NotesDocument> = {}): NotesDocument {
         imagePath: 'assets/week03-005.png',
         imageAlt: 'slide 5',
         extractedText: 'Text extracted from the slide, as a quote block.',
+        bookmarked: false,
         notes: 'My own notes about what the professor said.'
       }
     ],
@@ -65,6 +66,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-001.png',
           imageAlt: 'slide 1',
           extractedText: 'Title slide',
+          bookmarked: false,
           notes: ''
         }
       ]
@@ -81,6 +83,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-002.png',
           imageAlt: 'slide 2',
           extractedText: '',
+          bookmarked: false,
           notes: 'A diagram-only slide.'
         }
       ]
@@ -97,6 +100,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-003.png',
           imageAlt: 'slide 3',
           extractedText: 'First bullet\nSecond bullet\nThird bullet',
+          bookmarked: false,
           notes: 'The professor emphasized this.\n\nAsked a question about edge cases.'
         }
       ]
@@ -113,6 +117,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-001.png',
           imageAlt: 'slide 1',
           extractedText: 'Intro',
+          bookmarked: false,
           notes: ''
         },
         {
@@ -121,6 +126,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-002.png',
           imageAlt: 'slide 2',
           extractedText: 'Details',
+          bookmarked: false,
           notes: 'Some notes here.'
         },
         {
@@ -129,6 +135,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-003.png',
           imageAlt: 'slide 3',
           extractedText: 'Summary',
+          bookmarked: false,
           notes: 'Final thoughts.'
         }
       ]
@@ -146,6 +153,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: '',
           imageAlt: '',
           extractedText: '',
+          bookmarked: false,
           notes: ''
         }
       ]
@@ -163,6 +171,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: '',
           imageAlt: '',
           extractedText: '',
+          bookmarked: false,
           notes: '![snip from slide 1](assets/week03-snip-1.png)'
         }
       ]
@@ -180,6 +189,7 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: '',
           imageAlt: '',
           extractedText: '',
+          bookmarked: false,
           notes: ''
         },
         {
@@ -188,11 +198,71 @@ describe('parseNotesDocument + serializeNotesDocument round-trip', () => {
           imagePath: 'assets/week03-002.png',
           imageAlt: 'slide 2',
           extractedText: 'Details',
+          bookmarked: false,
           notes: 'Some notes here.'
         }
       ]
     })
     expect(parseNotesDocument(serializeNotesDocument(doc))).toEqual(doc)
+  })
+
+  it('round-trips a bookmarked, filled slide', () => {
+    const doc = sampleDoc({
+      slides: [
+        {
+          page: 5,
+          fingerprint: 'a1b2c3',
+          imagePath: 'assets/week03-005.png',
+          imageAlt: 'slide 5',
+          extractedText: 'Text extracted from the slide, as a quote block.',
+          bookmarked: true,
+          notes: 'My own notes about what the professor said.'
+        }
+      ]
+    })
+    const markdown = serializeNotesDocument(doc)
+    expect(markdown).toContain('<!-- slide: page=5 fp="a1b2c3" bookmarked -->')
+    expect(parseNotesDocument(markdown)).toEqual(doc)
+  })
+
+  it('round-trips a bookmarked, no-header slide', () => {
+    const doc = sampleDoc({
+      mode: 'continuous',
+      slides: [
+        {
+          page: 1,
+          fingerprint: 'aaaaaaaa',
+          imagePath: '',
+          imageAlt: '',
+          extractedText: '',
+          bookmarked: true,
+          notes: ''
+        }
+      ]
+    })
+    const markdown = serializeNotesDocument(doc)
+    expect(markdown).toContain('<!-- slide: page=1 fp="aaaaaaaa" noheader bookmarked -->')
+    expect(parseNotesDocument(markdown)).toEqual(doc)
+  })
+
+  it('recognizes marker flags regardless of order', () => {
+    const markdown = [
+      '---',
+      'selida: 1',
+      'course: CS101',
+      'deck: week03.pdf',
+      'mode: continuous',
+      '---',
+      '',
+      '<!-- slide: page=1 fp="aaaaaaaa" bookmarked noheader -->',
+      '## Slide 1',
+      '',
+      ''
+    ].join('\n')
+
+    const doc = parseNotesDocument(markdown)
+    expect(doc.slides[0].bookmarked).toBe(true)
+    expect(doc.slides[0].imagePath).toBe('')
   })
 
   it('defaults mode to slide-by-slide for files written before the mode field existed', () => {
