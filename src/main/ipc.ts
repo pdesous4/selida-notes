@@ -3,6 +3,7 @@ import { promises as fs } from 'fs'
 import { join, basename, extname } from 'path'
 import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
 import { importDeck } from './import-writer'
+import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
@@ -72,6 +73,18 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:setLastOpenedDeck', (_event, deck: LastOpenedDeck) =>
     setLastOpenedDeck(deck)
   )
+
+  ipcMain.handle('library:renameCourse', (_event, coursePath: string, newName: string) =>
+    renameCourse(coursePath, newName)
+  )
+
+  ipcMain.handle('library:deleteCourse', (_event, coursePath: string) => deleteCourse(coursePath))
+
+  ipcMain.handle('library:renameDeck', (_event, notesPath: string, newName: string) =>
+    renameDeck(notesPath, newName)
+  )
+
+  ipcMain.handle('library:deleteDeck', (_event, notesPath: string) => deleteDeck(notesPath))
 
   ipcMain.handle('notes:readFile', (_event, notesPath: string): Promise<string> =>
     readNotesFile(notesPath)

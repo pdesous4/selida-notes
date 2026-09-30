@@ -44,3 +44,11 @@ export async function setLastOpenedDeck(lastOpenedDeck: LastOpenedDeck): Promise
   const config = await readConfig()
   await writeConfig({ ...config, lastOpenedDeck })
 }
+
+// Used when the last-opened deck (or its course) is renamed or deleted, so
+// a stale path isn't left behind for the next launch to fail on.
+export async function clearLastOpenedDeck(): Promise<void> {
+  const config = await readConfig()
+  delete config.lastOpenedDeck
+  await writeConfig(config)
+}

@@ -15,6 +15,14 @@ const api = {
     ipcRenderer.invoke('library:getLastOpenedDeck'),
   setLastOpenedDeck: (deck: LastOpenedDeck): Promise<void> =>
     ipcRenderer.invoke('library:setLastOpenedDeck', deck),
+  renameCourse: (coursePath: string, newName: string): Promise<string> =>
+    ipcRenderer.invoke('library:renameCourse', coursePath, newName),
+  deleteCourse: (coursePath: string): Promise<void> =>
+    ipcRenderer.invoke('library:deleteCourse', coursePath),
+  renameDeck: (notesPath: string, newName: string): Promise<string> =>
+    ipcRenderer.invoke('library:renameDeck', notesPath, newName),
+  deleteDeck: (notesPath: string): Promise<void> =>
+    ipcRenderer.invoke('library:deleteDeck', notesPath),
   pickPdfFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickPdfFile'),
   readFileBytes: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('import:readFileBytes', filePath),

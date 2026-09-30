@@ -10,3 +10,7 @@ export function withoutExtension(fileName: string): string {
   const dotIndex = fileName.lastIndexOf('.')
   return dotIndex > 0 ? fileName.slice(0, dotIndex) : fileName
 }
+
+export function baseName(filePath: string): string {
+  return filePath.split(/[\\/]/).pop() ?? filePath
+}

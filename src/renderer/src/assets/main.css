@@ -423,25 +423,15 @@ body {
   word-break: break-all;
 }
 
-.library-switcher-trigger {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* <CourseDeckList>, used only by the full-page HomeScreen (there used to
+   also be a popup switcher sharing this; dropped as redundant with Home). */
 
-.library-switcher-panel {
-  width: min(360px, 90vw);
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.library-switcher-import {
+.course-deck-list-import {
   width: 100%;
   margin-bottom: 16px;
 }
 
-.library-switcher-courses {
+.course-deck-list-courses {
   list-style: none;
   margin: 0 0 16px;
   padding: 0;
@@ -450,12 +440,19 @@ body {
   gap: 4px;
 }
 
-.library-switcher-course {
-  width: 100%;
+.course-deck-list-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.course-deck-list-course {
+  flex: 1;
+  min-width: 0;
   text-align: left;
 }
 
-.library-switcher-decks {
+.course-deck-list-decks {
   list-style: none;
   margin: 4px 0 0;
   padding: 0 0 0 16px;
@@ -464,20 +461,42 @@ body {
   gap: 4px;
 }
 
-.library-switcher-decks button {
-  width: 100%;
+.course-deck-list-decks .course-deck-list-row > button:first-child {
+  flex: 1;
+  min-width: 0;
   text-align: left;
 }
 
-.library-switcher-decks button[aria-current='true'] {
+.course-deck-list-decks button[aria-current='true'] {
   border-color: #e05252;
   color: #e05252;
 }
 
-.library-switcher-empty {
+.course-deck-list-action {
+  flex: none;
+  font-size: 13px;
+  padding: 4px 10px;
+}
+
+.course-deck-list-action-delete:hover {
+  border-color: #e05252;
+  color: #e05252;
+}
+
+.course-deck-list-empty {
   font-size: 13px;
   color: var(--ev-c-text-2);
   padding: 4px 0;
+}
+
+.home-screen {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px;
+}
+
+.home-screen h1 {
+  margin-bottom: 24px;
 }
 
 .math-prompt-panel {
@@ -516,6 +535,67 @@ body {
 }
 
 .math-prompt-actions button[type='submit']:hover {
+  background: #c94545;
+  border-color: #c94545;
+}
+
+.rename-prompt-panel {
+  width: min(360px, 90vw);
+}
+
+.rename-prompt-panel label {
+  display: block;
+  font-size: 13px;
+  color: var(--ev-c-text-2);
+  margin-bottom: 8px;
+}
+
+.rename-prompt-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--ev-c-gray-3);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 4px;
+  color: var(--color-text);
+}
+
+.rename-prompt-error,
+.confirm-delete-error {
+  color: #e05252;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.rename-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-delete-panel {
+  width: min(400px, 90vw);
+}
+
+.confirm-delete-panel p {
+  color: var(--ev-c-text-2);
+  margin-bottom: 16px;
+}
+
+.confirm-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-delete-button {
+  background: #e05252;
+  border-color: #e05252;
+  color: white;
+}
+
+.confirm-delete-button:hover {
   background: #c94545;
   border-color: #c94545;
 }

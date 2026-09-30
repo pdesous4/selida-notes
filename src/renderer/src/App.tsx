@@ -4,10 +4,10 @@ import { renderPdfSlides } from './pdf-import'
 import { NotesEditor } from './NotesEditor'
 import { SlideViewer, type ViewerSlide } from './SlideViewer'
 import { HotkeysGuide } from './HotkeysGuide'
-import { LibrarySwitcher } from './LibrarySwitcher'
+import { HomeScreen } from './HomeScreen'
 import { goToSlideSection, ensureSlideSectionEndsWithParagraph } from './tiptap/navigate'
 import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
-import { joinPath, withoutExtension } from './join-path'
+import { joinPath, withoutExtension, baseName } from './join-path'
 import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
 import { resolveKeybindings, type ResolvedKeybindings } from '../../shared/keybindings'
@@ -18,10 +18,6 @@ import {
   type CaptureMode
 } from '../../notes-format'
 import type { NoteImageAttrs } from './tiptap/note-image'
-
-function baseName(filePath: string): string {
-  return filePath.split(/[\\/]/).pop() ?? filePath
-}
 
 const SLIDE_VIEWER_WIDTH_STORAGE_KEY = 'selida-slide-viewer-width-percent'
 const DEFAULT_SLIDE_VIEWER_WIDTH_PERCENT = 45
@@ -74,6 +70,7 @@ function deckInfoFrom(screen: EditorScreen): DeckInfo {
 type Screen =
   | { kind: 'loading' }
   | { kind: 'choose-library' }
+  | { kind: 'home'; libraryRoot: string }
   | { kind: 'import'; libraryRoot: string }
   | EditorScreen
 
@@ -120,6 +117,10 @@ function App(): React.JSX.Element {
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
   const [hasPreviousScreen, setHasPreviousScreen] = useState(false)
+  // The deck you were on right before going Home, so HomeScreen can
+  // highlight it in the list - not reactive editor state, just a snapshot
+  // taken at the moment you leave.
+  const [lastOpenDeck, setLastOpenDeck] = useState<{ course: string; deck: string } | null>(null)
 
   const editorRef = useRef<Editor | null>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -132,11 +133,11 @@ function App(): React.JSX.Element {
   useEffect(() => {
     slideViewerWidthRef.current = slideViewerWidth
   }, [slideViewerWidth])
-  // Set right before leaving an open deck to show the import screen, so
-  // Cancel can put the student back where they were without re-reading
-  // anything from disk (already-typed notes are only ever in memory until
-  // the next autosave/flush).
-  const previousEditorScreenRef = useRef<EditorScreen | null>(null)
+  // Set right before leaving an open deck or the Home screen to show the
+  // import screen, so Cancel can put the student back where they were
+  // without re-reading anything from disk (already-typed notes are only
+  // ever in memory until the next autosave/flush).
+  const previousScreenRef = useRef<Screen | null>(null)
 
   useEffect(() => {
     async function init(): Promise<void> {
@@ -246,7 +247,7 @@ function App(): React.JSX.Element {
       deckInfoRef.current = deckInfoFrom(editorScreen)
       setCurrentPage(editorScreen.slides[0]?.page ?? 1)
       setImportStatus({ kind: 'idle' })
-      previousEditorScreenRef.current = null
+      previousScreenRef.current = null
       setHasPreviousScreen(false)
       setScreen(editorScreen)
     } catch (error) {
@@ -328,16 +329,25 @@ function App(): React.JSX.Element {
     deckInfoRef.current = deckInfoFrom(editorScreen)
     await window.api.setLastOpenedDeck({ coursePath, notesPath })
     setCurrentPage(editorScreen.slides[0]?.page ?? 1)
-    previousEditorScreenRef.current = null
+    previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(editorScreen)
   }
 
-  async function handleShowImport(): Promise<void> {
+  async function handleGoHome(): Promise<void> {
     if (!libraryRoot) return
     if (screen.kind === 'editor') {
       await flushNow()
-      previousEditorScreenRef.current = screen
+      setLastOpenDeck({ course: screen.course, deck: withoutExtension(baseName(screen.notesPath)) })
+    }
+    setScreen({ kind: 'home', libraryRoot })
+  }
+
+  async function handleShowImport(): Promise<void> {
+    if (!libraryRoot) return
+    if (screen.kind === 'editor' || screen.kind === 'home') {
+      if (screen.kind === 'editor') await flushNow()
+      previousScreenRef.current = screen
       setHasPreviousScreen(true)
     }
     setCourse('')
@@ -346,10 +356,10 @@ function App(): React.JSX.Element {
   }
 
   function handleCancelImport(): void {
-    const previous = previousEditorScreenRef.current
+    const previous = previousScreenRef.current
     if (!previous) return
-    deckInfoRef.current = deckInfoFrom(previous)
-    previousEditorScreenRef.current = null
+    if (previous.kind === 'editor') deckInfoRef.current = deckInfoFrom(previous)
+    previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(previous)
   }
@@ -369,6 +379,18 @@ function App(): React.JSX.Element {
         <p>Choose a folder where your courses and notes will be stored.</p>
         <button onClick={chooseLibraryRoot}>Choose library folder</button>
       </div>
+    )
+  }
+
+  if (screen.kind === 'home') {
+    return (
+      <HomeScreen
+        libraryRoot={screen.libraryRoot}
+        lastCourse={lastOpenDeck?.course ?? ''}
+        lastDeck={lastOpenDeck?.deck ?? ''}
+        onOpenDeck={handleOpenDeck}
+        onImportNewDeck={handleShowImport}
+      />
     )
   }
 
@@ -425,6 +447,9 @@ function App(): React.JSX.Element {
     <div className="editor-screen" ref={editorScreenRef}>
       <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       <div className="top-left-controls">
+        <button className="home-button" onClick={handleGoHome}>
+          Home
+        </button>
         <button
           className="slide-panel-toggle"
           onClick={() => setSlidesHidden((value) => !value)}
@@ -432,15 +457,6 @@ function App(): React.JSX.Element {
         >
           {slidesHidden ? 'Show slides' : 'Hide slides'}
         </button>
-        {libraryRoot && (
-          <LibrarySwitcher
-            libraryRoot={libraryRoot}
-            currentCourse={screen.course}
-            currentDeck={withoutExtension(baseName(screen.notesPath))}
-            onOpenDeck={handleOpenDeck}
-            onImportNewDeck={handleShowImport}
-          />
-        )}
       </div>
       <SlideViewer
         slides={screen.slides}
