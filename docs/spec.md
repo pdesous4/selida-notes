@@ -119,6 +119,7 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 - Pen and touch input for handwriting on slides.
 - Mac and Linux builds.
 - More keyboard shortcuts (snip, save, switch capture mode, ...) added to the `src/shared/keybindings.ts` registry, working toward never needing the mouse during a lecture.
+- Plugin support. The natural hooks already exist as data-driven lists - `createNoteExtensions()` (TipTap nodes/marks) and the slash-command item list - so letting a plugin register more entries into those is mostly mechanical. The real decision is trust: plain JS loaded from a local folder with full Node/Electron privilege (simple, Obsidian-style, fine if the user chooses what they install) versus a sandboxed plugin API (real engineering effort, only worth it for a public plugin registry of untrusted code). Start with the trusted/local-folder model and only the editor-extension hook if this is ever picked up.
 
 ## Open questions
 
