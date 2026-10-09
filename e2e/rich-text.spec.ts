@@ -114,6 +114,78 @@ test('formatting, lists, highlights, tables, and bookmarks persist through save 
   await app2.close()
 })
 
+test('Tab inserts an indent in plain text, still indents list items, and both survive reload', async () => {
+  test.setTimeout(180_000)
+
+  const userDataDir = mkdtempSync(join(tmpdir(), 'selida-userdata-'))
+  const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
+  const app = await launchIsolatedApp(userDataDir)
+
+  await app.evaluate(
+    ({ dialog }, { libraryRoot, deckPath }) => {
+      let call = 0
+      dialog.showOpenDialog = (async () => {
+        call++
+        return call === 1
+          ? { canceled: false, filePaths: [libraryRoot] }
+          : { canceled: false, filePaths: [deckPath] }
+      }) as typeof dialog.showOpenDialog
+    },
+    { libraryRoot, deckPath: REAL_DECK }
+  )
+
+  const window = await app.firstWindow()
+  await window.getByRole('button', { name: 'Choose library folder' }).click()
+  await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
+  await window.getByLabel(/Slide by slide/).check()
+  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
+    timeout: 150_000
+  })
+
+  const notes1 = window.locator('#slide-section-1 .slide-section-notes')
+  await notes1.click()
+
+  // Outside a list, Tab used to just move focus out of the editor - it
+  // should insert an indent instead, like any other text editor.
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('indented line')
+  await window.keyboard.press('Enter')
+
+  // Inside a list, Tab still indents/outdents the list item rather than
+  // inserting text - that existing behavior must keep working.
+  await window.keyboard.type('- outer item')
+  await window.keyboard.press('Enter')
+  await window.keyboard.press('Tab')
+  await window.keyboard.type('nested item')
+
+  await expect(notes1).toContainText('indented line')
+  await expect(notes1.locator('ul ul li')).toHaveText('nested item')
+
+  await app.close()
+
+  const notesPath = join(libraryRoot, 'CS4451', 'Lecture 3.md')
+  const savedMarkdown = readFileSync(notesPath, 'utf-8')
+  // A literal tab or 4+ plain spaces at the start of a line is
+  // indented-code-block syntax in Markdown, so the indent must be saved as
+  // non-breaking spaces instead - otherwise this line would silently come
+  // back as a code block on reload rather than as indented text.
+  expect(savedMarkdown).toContain('    indented line')
+
+  const app2 = await launchIsolatedApp(userDataDir)
+  const window2 = await app2.firstWindow()
+  await expect(window2.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
+    timeout: 150_000
+  })
+
+  const reopenedNotes1 = window2.locator('#slide-section-1 .slide-section-notes')
+  await expect(reopenedNotes1).toContainText('indented line')
+  await expect(reopenedNotes1.locator('pre')).toHaveCount(0)
+  await expect(reopenedNotes1.locator('ul ul li')).toHaveText('nested item')
+
+  await app2.close()
+})
+
 test('math equations persist through save and reload', async () => {
   test.setTimeout(180_000)
 

@@ -48,10 +48,14 @@ export async function importDeck(request: ImportDeckRequest): Promise<ImportDeck
           }
         : {
             page: slide.page,
+            // The fingerprint still comes from the slide's real extracted
+            // text (slide identity shouldn't depend on whether that text
+            // is ever shown), even though it's no longer copied into the
+            // section below.
             fingerprint: computeFingerprint(slide.extractedText),
             imagePath: `assets/${imageName}`,
             imageAlt: `slide ${slide.page}`,
-            extractedText: slide.extractedText,
+            extractedText: '',
             bookmarked: false,
             notes: ''
           }

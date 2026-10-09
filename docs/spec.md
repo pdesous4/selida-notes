@@ -42,7 +42,7 @@ A university student who takes notes live during lectures on a Windows laptop, w
 | PDF and math  | Decided  | PDF.js for slide rendering/extraction; KaTeX for math (via `@tiptap/extension-mathematics`) in the notes editor.                                                                                                                                                                                                       |
 | Storage       | Decided  | Markdown files plus an assets folder per course as the source of truth. One Markdown file per deck (not per slide). Search (below) reads these files directly rather than maintaining a separate index.                                                                                                                |
 | License       | Decided  | MIT.                                                                                                                                                                                                                                                                                                                   |
-| Capture mode  | Decided  | Chosen per deck at import time. **Continuous** (default): every slide section starts empty; the student snips what they want from a slide into their notes (snip the whole slide to capture it whole). **Slide-by-slide**: every slide section is pre-filled with its image and extracted text, as originally shipped. |
+| Capture mode  | Decided  | Chosen per deck at import time. **Continuous** (default): every slide section starts empty; the student snips what they want from a slide into their notes (snip the whole slide to capture it whole). **Slide-by-slide**: every slide section is pre-filled with its image, as originally shipped - the extracted text used to be pre-filled too, but no longer is (see "First slice" item 3). |
 
 ## First slice
 
@@ -50,7 +50,7 @@ Goal: something usable in a real lecture, and small enough to finish.
 
 1. Import a PDF deck into a course folder. **Done.**
 2. Show the slides beside the editor. **Done**, including a "Hide slides"/"Show slides" toggle (top-left) that lets the notes fill the window; Alt+Arrow slide navigation keeps working while hidden. The split itself is a draggable divider between the two panes (`.pane-resizer` in `App.tsx`), clamped to 20%-75% and remembered in `localStorage` across restarts (a per-viewer preference, not saved-notes data).
-3. The notes page has one section per slide. In **continuous mode** (the default), sections start empty and are filled only by snipping from a slide (snip the whole slide to capture it whole). In **slide-by-slide mode**, every section is pre-filled with the slide image and its extracted text. **Done**, revised from the original all-slides-prefilled behavior — see `docs/notes-format.md`.
+3. The notes page has one section per slide. In **continuous mode** (the default), sections start empty and are filled only by snipping from a slide (snip the whole slide to capture it whole). In **slide-by-slide mode**, every section is pre-filled with the slide image. **Done**, revised from the original all-slides-prefilled behavior — see `docs/notes-format.md`. Originally the extracted text was pre-filled too (as a quote under the image); that was removed since it just added clutter the student had to delete or ignore - the image alone is enough to recognize the slide, and all typing is left to the student.
 4. Advancing the slide moves the cursor to that slide's section, and the reverse: moving the cursor (typing, clicking) into a different section moves the slide viewer to follow it. **Done.**
 5. Snip a region of the slide into the notes as an image block. **Done.**
 6. Autosave, safe against crashes and Windows file locking. **Done** (debounced writes plus a flush on window close; atomic temp-file-plus-rename with retries for Windows locking). Not yet hardened against a true process crash mid-keystroke - only against a normal close.
@@ -72,6 +72,8 @@ The notes area supports real formatting, not just plain text: bold/italic/strike
 It all round-trips through the saved Markdown file (see `docs/notes-format.md`'s "Rich text" section for exactly what's supported and how the conversion works).
 
 A star button in each slide's heading bookmarks it for later review (the slide marker's `bookmarked` flag) - just the flag and the toggle for now; an actual "browse starred slides" screen stays a later-ideas item (see "Review mode" below).
+
+Tab inserts an indent at the cursor, like in a word processor, instead of the browser's default of moving focus out of the editor - `tiptap/tab-indent.ts`. Inside a list it still indents the list item first (tries `sinkListItem` itself rather than relying on extension registration order, since TipTap combines every extension's keyboard shortcuts in *reverse* registration order - see the comment in `tab-indent.ts`), falling back to the indent only when that's not applicable. The indent itself is four non-breaking spaces, not a literal tab or plain spaces - either of those at the start of a line is indented-code-block syntax in Markdown, so it would come back as a code block instead of indented text the next time the file is parsed.
 
 While building this, found and fixed a real data-loss bug: selecting already-typed text, applying a format, then continuing with a native cursor command (End, an arrow key) - an entirely ordinary "format what I just wrote, then keep typing" flow - could silently delete the text that had just been selected and formatted. Root cause not fully pinned down (a ProseMirror/TipTap selection-sync issue, reproducible even via a pure keyboard shortcut with no toolbar involved), but reliably worked around by collapsing the selection immediately after any such command runs (see the `runOnMouseDown` comment in `NotesEditor.tsx`, and the same pattern in `MathPrompt.tsx`). Covered by a regression test in `e2e/rich-text.spec.ts` that reproduces this exact sequence.
 
@@ -120,6 +122,20 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 - Mac and Linux builds.
 - More keyboard shortcuts (snip, save, switch capture mode, ...) added to the `src/shared/keybindings.ts` registry, working toward never needing the mouse during a lecture.
 - Plugin support. The natural hooks already exist as data-driven lists - `createNoteExtensions()` (TipTap nodes/marks) and the slash-command item list - so letting a plugin register more entries into those is mostly mechanical. The real decision is trust: plain JS loaded from a local folder with full Node/Electron privilege (simple, Obsidian-style, fine if the user chooses what they install) versus a sandboxed plugin API (real engineering effort, only worth it for a public plugin registry of untrusted code). Start with the trusted/local-folder model and only the editor-extension hook if this is ever picked up.
+
+## Backlog
+
+Agreed on 2026-10-09 towards a "production quality" app, in this order - one slice per session, same as slice 1's items. Feature/flow work first, then hardening/polish.
+
+1. Editor typing fixes - Tab-as-indent and no longer pre-filling slide-by-slide text. **Done**, see "Rich text" above and "First slice" item 3.
+2. More keyboard shortcuts - extend `src/shared/keybindings.ts` beyond next/previous slide (snip, save, mode switch, ...).
+3. Review mode - a screen to flip through starred/bookmarked slides.
+4. Flow/UX improvements to existing screens - not yet scoped; needs specific pain points (Home screen, import flow, slide/notes navigation) before it can become a slice.
+5. Main-process crash safety - catch `uncaughtException`/`unhandledRejection` in main, log to a rotating file in `userData`, handle `render-process-gone` (attempt reload instead of a dead window).
+6. Crash-resistant autosave - a lightweight recovery snapshot alongside the debounced save, so a hard crash between debounce ticks loses at most a few keystrokes instead of relying solely on the close-time flush; detect and offer recovery on next launch if one exists.
+7. Renderer error boundary + surfaced IPC errors - a React error boundary around the editor screen with a safe fallback (never a blank white window), plus a toast/banner for failed import/rename/delete/save instead of silent console errors.
+8. Empty/loading states - explicit empty states for "no courses yet," "no decks in this course," and "no search results."
+9. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`), ARIA labels on icon-only buttons, keyboard-operability audit.
 
 ## Open questions
 

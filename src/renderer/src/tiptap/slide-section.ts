@@ -82,11 +82,19 @@ export const SlideSection = Node.create({
                 contenteditable: 'false'
               }
             ],
-            [
-              'blockquote',
-              { class: 'slide-section-quote', contenteditable: 'false' },
-              attrs.extractedText.length > 0 ? attrs.extractedText : ' '
-            ]
+            // New imports no longer pre-fill this - the image speaks for
+            // itself, and the student snips in whatever text they want.
+            // Still rendered for decks imported before this change, so
+            // their saved extracted text isn't silently hidden.
+            ...(attrs.extractedText.length > 0
+              ? [
+                  [
+                    'blockquote',
+                    { class: 'slide-section-quote', contenteditable: 'false' },
+                    attrs.extractedText
+                  ]
+                ]
+              : [])
           ]
         : []),
       ['div', { class: 'slide-section-notes' }, 0]

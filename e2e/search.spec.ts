@@ -6,7 +6,7 @@ import { launchIsolatedApp } from './launch-app'
 
 const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
 
-test('search finds matches in extracted text and typed notes, and jumps to the slide', async () => {
+test('search finds matches in typed notes across slides, and jumps to the slide', async () => {
   test.setTimeout(180_000)
 
   const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
@@ -32,8 +32,11 @@ test('search finds matches in extracted text and typed notes, and jumps to the s
     timeout: 150_000
   })
 
-  // Slide 2's notes: something typed by the student, searchable later -
-  // proving search covers typed notes, not just the pre-filled slide text.
+  // Type distinct notes on two different slides - proving search covers
+  // typed notes across the whole deck, not just one slide.
+  await window.locator('#slide-section-1 .slide-section-notes').click()
+  await window.keyboard.type('Linear Regression is the simplest model')
+
   await window.keyboard.press('Alt+ArrowRight')
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 2 of')
   await window.locator('#slide-section-2 .slide-section-notes').click()
@@ -42,21 +45,21 @@ test('search finds matches in extracted text and typed notes, and jumps to the s
   await window.getByRole('button', { name: 'Home' }).click()
   await expect(window.getByRole('heading', { name: 'Selida Notes' })).toBeVisible()
 
-  // Search the deck's pre-filled extracted text (slide 1's subtitle).
+  // Search slide 1's typed notes.
   await window.getByPlaceholder('Search your notes...').fill('Linear Regression')
-  const extractedResult = window.locator('.search-result', {
+  const slide1Result = window.locator('.search-result', {
     has: window.locator('.search-result-location', { hasText: /Slide 1$/ })
   })
-  await expect(extractedResult).toBeVisible()
-  await expect(extractedResult).toContainText('CS4451 / Lecture 3')
-  await extractedResult.click()
+  await expect(slide1Result).toBeVisible()
+  await expect(slide1Result).toContainText('CS4451 / Lecture 3')
+  await slide1Result.click()
 
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
 
-  // Search the student's own typed notes on slide 2, and confirm clicking
-  // the result actually lands on that slide (not just slide 1 again).
+  // Search slide 2's typed notes, and confirm clicking the result actually
+  // lands on that slide (not just slide 1 again).
   await window.getByRole('button', { name: 'Home' }).click()
   await window.getByPlaceholder('Search your notes...').fill('backpropagation')
   const notesResult = window.locator('.search-result', {

@@ -7,7 +7,7 @@ import { launchIsolatedApp } from './launch-app'
 
 const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
 
-test('imports a real PDF deck, prefills notes, and syncs the cursor to the current slide', async () => {
+test('imports a real PDF deck, prefills slide images, and syncs the cursor to the current slide', async () => {
   test.setTimeout(180_000)
 
   const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
@@ -45,11 +45,14 @@ test('imports a real PDF deck, prefills notes, and syncs the cursor to the curre
   const assetsPath = join(coursePath, 'assets')
   const decksPath = join(coursePath, 'decks')
 
-  // Slide sections are prefilled with the slide image and its extracted text.
+  // Slide sections are prefilled with the slide image, but no longer with
+  // its extracted text - that's only shown as a quote for decks imported
+  // before this changed.
   const headings = window.locator('.slide-section-heading')
   await expect(headings.first()).toHaveText('Slide 1')
   expect(await headings.count()).toBeGreaterThan(1)
-  await expect(window.locator('.slide-section-quote').first()).not.toBeEmpty()
+  await expect(window.locator('.slide-section-image').first()).toBeVisible()
+  await expect(window.locator('.slide-section-quote')).toHaveCount(0)
 
   // Advancing the slide moves the cursor to that slide's section (item 4):
   // typing right after clicking Next should land in slide 2's notes, not slide 1's.

@@ -9,6 +9,7 @@ import { SlideSection } from './slide-section'
 import { NoteImage } from './note-image'
 import { Highlight } from './highlight'
 import { SlashCommand } from './slash-command'
+import { TabIndent } from './tab-indent'
 
 export interface CreateNoteExtensionsOptions {
   // Only the real, on-screen editor needs this (to open the LaTeX modal);
@@ -42,6 +43,7 @@ export function createNoteExtensions(options: CreateNoteExtensionsOptions = {}):
     NoteImage,
     SlashCommand.configure({
       onOpenMathPrompt: options.onOpenMathPrompt ?? (() => {})
-    })
+    }),
+    TabIndent
   ]
 }

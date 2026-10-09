@@ -33,8 +33,9 @@ mode: slide-by-slide
 ## Slide sections
 
 After the front matter, one section per slide, separated by a single blank
-line. A section is either **filled**, with the slide's image and extracted
-text pre-filled:
+line. A section is either **filled**, with the slide's image pre-filled (the
+extracted text is no longer copied into the quote line below the image - see
+"Capture modes" - so for a newly imported deck it's just empty, as here):
 
 ```markdown
 <!-- slide: page=5 fp="a1b2c3" -->
@@ -43,7 +44,7 @@ text pre-filled:
 
 ![slide 5](assets/week03-005.png)
 
-> Text extracted from the slide, as a quote block.
+>
 
 My own notes about what the professor said.
 ```
@@ -68,8 +69,11 @@ or has **no header**, going straight from the heading to free-form notes:
   positions — the comment is the source of truth.
 - The `## Slide N` heading is for human readability only.
 - In a filled section, the image line links to the cropped slide image in
-  `assets/`, and the blockquote holds the text PDF.js extracted from the
-  slide, unedited.
+  `assets/`. The blockquote line used to hold the text PDF.js extracted from
+  the slide; newly imported decks leave it empty (just `>`, as above) since
+  that text is no longer pre-filled into the notes - only decks imported
+  before this changed still have real text there, and the UI only renders
+  the quote box at all when it's non-empty, so an empty one is invisible.
 - In a `noheader` section, there is no image line and no blockquote — the
   slide's own rendered image still exists in `assets/` (the slide viewer
   always shows every page, regardless of mode), it's just not referenced
@@ -107,8 +111,11 @@ from the saved file, not just unhighlighted).
 
 Chosen once, at import time:
 
-- **Slide-by-slide** — every section starts filled, as in the first example
-  above. This is the original slice 1 behavior.
+- **Slide-by-slide** — every section starts with its slide image already in
+  place, as in the first example above. Sections originally also started
+  with the slide's extracted text pre-filled as a quote; that's no longer
+  the case (see "Slide sections" above) - the image is there to recognize
+  the slide, and typing is left entirely to the student.
 - **Continuous** (the default) — every section starts with no header, as in
   the second example above. The student selects what goes into their notes
   by snipping a region of the current slide (see the app's snip tool); to
