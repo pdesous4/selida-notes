@@ -109,6 +109,12 @@ A "Review" button (top-left of the editor screen, next to Home and Hide/Show sli
 
 The modal shows one starred slide's image at a time with Prev/Next over just that subset (not every slide, unlike the main slide viewer) and a "Go to this slide" button that closes the modal and jumps the main view there via the same `goToSlideSection`/`handleNavigate` path a search result or the normal slide viewer uses. With no starred slides yet, it says so instead of showing an empty panel.
 
+## Slide outline
+
+An "Outline" button next to Review opens a modal (`SlideOutline.tsx`) with every slide's thumbnail in a grid, for jumping straight to one instead of stepping through Prev/Next (or Alt+Arrow) one at a time - the main navigation friction once a deck gets long. Unlike Review mode, it always covers every slide, not just starred ones. The current slide's thumbnail gets the same blue accent used elsewhere for "this is where you are" (`aria-current`, matching the current-deck marker on Home). Each thumbnail button has an explicit `aria-label` (`Slide N`) rather than relying on its image `alt` plus a page-number caption to compose an accessible name on their own, which would otherwise read as something like "Slide 1 1."
+
+Clicking a thumbnail closes the modal and jumps the same way Review mode's "Go to this slide" does. Building this surfaced a real bug in the shared focus-trap hook used by every modal (see "Accessibility" below): its unconditional "restore focus to whatever opened this" on close was firing _after_ the jump's own "focus the notes editor" call, silently stealing focus back to the Outline button - the slide viewer updated correctly, but typing right after a jump went nowhere. Caught by an e2e test that types immediately after jumping and checks the text actually landed in the editor, not just that the slide number changed; fixed by only restoring focus on close when nothing else has already claimed it (now also covered by the same kind of test for Review mode's jump, which had the identical latent bug but no test checking for it until now).
+
 ## Keyboard shortcuts
 
 The goal is to eventually drive the whole app without touching the mouse; shortcuts are added incrementally rather than all at once. The registry lives in `src/shared/keybindings.ts` (action id, label, default binding) so adding a new one doesn't require touching the config-loading or guide code.
@@ -124,7 +130,7 @@ Every modal (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`, `RecoveryPromp
 - **Initial focus** lands on the panel's first focusable element, unless something inside it already claimed focus first (an input with its own `autoFocus`, as in `RenamePrompt`/`MathPrompt`).
 - **Tab/Shift-Tab wrap** within the panel's focusable elements instead of escaping to whatever's behind the backdrop.
 - **Escape** closes the modal (wired to each one's existing cancel/close/discard handler - there's no separate "close" concept to add).
-- **Focus returns** to whatever triggered the modal once it closes, captured as the hook's very first `useRef` initializer - evaluated during the component's first render, before React commits the DOM and _before_ an `autoFocus` field (if any) has had a chance to steal focus into the modal itself. Capturing it inside a `useEffect` instead (the first attempt) was too late for exactly that reason - a real bug caught by `e2e/accessibility.spec.ts`, not just a theoretical one.
+- **Focus returns** to whatever triggered the modal once it closes, captured as the hook's very first `useRef` initializer - evaluated during the component's first render, before React commits the DOM and _before_ an `autoFocus` field (if any) has had a chance to steal focus into the modal itself. Capturing it inside a `useEffect` instead (the first attempt) was too late for exactly that reason - a real bug caught by `e2e/accessibility.spec.ts`, not just a theoretical one. Restoring it is itself conditional on nothing else having already claimed focus by the time this runs (`document.activeElement` still being `<body>`) - without that check, a modal whose own close action focuses somewhere more specific (Review mode's and the slide outline's "jump to this slide," which focus the notes editor) would have that focus silently stolen back to the trigger button instead. See "Slide outline" above for how that one was actually found.
 
 Beyond the modals: the bookmark star button (`tiptap/slide-section.ts`) now has an explicit `aria-label` matching its `title` (bookmarked/unbookmarked) - a `title` alone isn't reliably read as an accessible name by every screen reader, unlike `aria-label`. The slide/notes pane divider (`.pane-resizer` in `App.tsx`) - an ARIA `separator`, which the role's own spec expects to support arrow-key resizing when focusable - previously only worked by dragging; it's now `tabIndex={0}` with `aria-valuenow`/`-min`/`-max` and a Left/Right `onKeyDown` handler that nudges and persists the split the same way a drag does.
 
@@ -174,7 +180,7 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 
 Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among these and items 6-10 above still to be picked per session, same as before):
 
-11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long.
+11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long. **Done**, see "Slide outline" above.
 12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables).
 13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide.
 14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does.

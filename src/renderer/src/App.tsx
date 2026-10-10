@@ -6,6 +6,7 @@ import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
 import { HotkeysGuide } from './components/HotkeysGuide'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
+import { SlideOutline } from './components/SlideOutline'
 import { RecoveryPrompt } from './components/RecoveryPrompt'
 import { Toast } from './components/Toast'
 import {
@@ -141,6 +142,7 @@ function App(): React.JSX.Element {
   // null means the Review mode modal is closed; an array (possibly empty)
   // is the snapshot of bookmarked pages taken at the moment it was opened.
   const [reviewPages, setReviewPages] = useState<number[] | null>(null)
+  const [outlineOpen, setOutlineOpen] = useState(false)
   // Set whenever a just-loaded deck has a leftover recovery snapshot -
   // null means there's nothing to prompt about.
   const [pendingRecovery, setPendingRecovery] = useState<{
@@ -400,6 +402,11 @@ function App(): React.JSX.Element {
   function handleOpenReview(): void {
     if (!editorRef.current) return
     setReviewPages(listBookmarkedPages(editorRef.current))
+  }
+
+  function handleJumpFromOutline(page: number): void {
+    setOutlineOpen(false)
+    handleNavigate(page)
   }
 
   function handleJumpFromReview(page: number): void {
@@ -699,6 +706,9 @@ function App(): React.JSX.Element {
         <button className="review-mode-trigger" onClick={handleOpenReview}>
           Review
         </button>
+        <button className="slide-outline-trigger" onClick={() => setOutlineOpen(true)}>
+          Outline
+        </button>
       </div>
       {reviewPages !== null && (
         <ReviewMode
@@ -706,6 +716,14 @@ function App(): React.JSX.Element {
           bookmarkedPages={reviewPages}
           onClose={() => setReviewPages(null)}
           onJumpToSlide={handleJumpFromReview}
+        />
+      )}
+      {outlineOpen && (
+        <SlideOutline
+          slides={screen.slides}
+          currentPage={currentPage}
+          onClose={() => setOutlineOpen(false)}
+          onJumpToSlide={handleJumpFromOutline}
         />
       )}
       {pendingRecovery && pendingRecovery.notesPath === screen.notesPath && (

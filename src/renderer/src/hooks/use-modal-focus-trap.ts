@@ -64,7 +64,19 @@ export function useModalFocusTrap<T extends HTMLElement>(onClose: () => void): R
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
-      if (trigger instanceof HTMLElement) {
+      // By the time this runs (a passive effect, flushed after the browser
+      // has already removed the unmounted modal's DOM), the browser itself
+      // has reset focus to <body> *unless* something already moved it
+      // somewhere more specific first - e.g. Review mode's and the slide
+      // outline's "jump to this slide" close the modal and focus the notes
+      // editor in the same synchronous click handler, well before this
+      // cleanup ever runs. Restoring unconditionally would steal focus
+      // back from that onto the trigger button instead - a real bug this
+      // guard fixes, caught by a jump-then-type e2e test actually landing
+      // the typed text in the editor, not just checking the slide number.
+      const nothingElseClaimedFocus =
+        document.activeElement === document.body || document.activeElement === null
+      if (nothingElseClaimedFocus && trigger instanceof HTMLElement) {
         trigger.focus()
       }
     }

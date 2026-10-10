@@ -62,5 +62,15 @@ test('Review mode flips through only the starred slides, and jumps to one on req
   await expect(dialog).toHaveCount(0)
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 3 of')
 
+  // The notes cursor actually landed there too, not just the slide viewer -
+  // a real bug once (the modal's own focus-restore-on-close fired after
+  // this jump's own focus-the-editor call and stole focus right back to
+  // the Review button), caught by typing immediately after and checking it
+  // actually landed in slide 3's notes rather than just the viewer number.
+  await window.keyboard.type('typed right after jumping from Review')
+  await expect(window.locator('#slide-section-3 .slide-section-notes')).toContainText(
+    'typed right after jumping from Review'
+  )
+
   await app.close()
 })
