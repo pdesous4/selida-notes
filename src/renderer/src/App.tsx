@@ -414,6 +414,35 @@ function App(): React.JSX.Element {
     handleNavigate(page)
   }
 
+  async function handleExportCourse(coursePath: string): Promise<void> {
+    // If the currently open deck belongs to this course, flush it first so
+    // the export reflects whatever's currently typed there too.
+    if (screen.kind === 'editor' && screen.coursePath === coursePath) await flushNow()
+    try {
+      const exportPath = await window.api.exportCourse(coursePath)
+      showToast(`Exported to ${exportPath}`)
+    } catch (error) {
+      showToast(
+        `Couldn't export this course: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+
+  async function handleExportDeck(): Promise<void> {
+    if (screen.kind !== 'editor') return
+    // Flush first so the export reflects whatever's currently typed, not a
+    // stale on-disk copy from before the last debounce tick.
+    await flushNow()
+    try {
+      const exportPath = await window.api.exportDeck(screen.notesPath)
+      showToast(`Exported to ${exportPath}`)
+    } catch (error) {
+      showToast(
+        `Couldn't export this deck: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+
   function handleDiscardRecovery(): void {
     if (!pendingRecovery) return
     window.api.clearRecoverySnapshot(pendingRecovery.notesPath)
@@ -632,6 +661,7 @@ function App(): React.JSX.Element {
           lastDeck={lastOpenDeck?.deck ?? ''}
           onOpenDeck={handleOpenDeck}
           onImportNewDeck={handleShowImport}
+          onExportCourse={handleExportCourse}
         />
         {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
       </>
@@ -708,6 +738,9 @@ function App(): React.JSX.Element {
         </button>
         <button className="slide-outline-trigger" onClick={() => setOutlineOpen(true)}>
           Outline
+        </button>
+        <button className="export-deck-trigger" onClick={handleExportDeck}>
+          Export
         </button>
       </div>
       {reviewPages !== null && (

@@ -115,6 +115,16 @@ An "Outline" button next to Review opens a modal (`SlideOutline.tsx`) with every
 
 Clicking a thumbnail closes the modal and jumps the same way Review mode's "Go to this slide" does. Building this surfaced a real bug in the shared focus-trap hook used by every modal (see "Accessibility" below): its unconditional "restore focus to whatever opened this" on close was firing _after_ the jump's own "focus the notes editor" call, silently stealing focus back to the Outline button - the slide viewer updated correctly, but typing right after a jump went nowhere. Caught by an e2e test that types immediately after jumping and checks the text actually landed in the editor, not just that the slide number changed; fixed by only restoring focus on close when nothing else has already claimed it (now also covered by the same kind of test for Review mode's jump, which had the identical latent bug but no test checking for it until now).
 
+## Export
+
+"Export" (editor screen, next to Outline) writes the open deck's notes as a single, readable Markdown file; a matching icon button on each course's row on Home (`CourseDeckList.tsx`) does the same for every deck in that course at once. Both are thin wrappers (`main/export-writer.ts`) around pure functions in `notes-format/export-markdown.ts` - `exportDeckToMarkdown`/`exportCourseToMarkdown` - kept there, with their own unit tests, the same way parsing and serializing already are.
+
+Unlike the deck's own saved file, an export drops the front matter and the `<!-- slide: ... -->` machine-readable markers (nothing reads an export back in - it's meant to be read, or printed, not parsed), and skips a slide's quote/notes entirely when there's nothing in them rather than leaving an empty blockquote line. A course export just concatenates every deck's own export, each keeping its own `# course - deck` heading, separated by a `---` divider.
+
+Exports are written to a dedicated `exports/` subfolder inside the course folder, not the course root - sitting there directly would make the export file show up as if it _were_ one of the decks, since `library:listDecks` and search both just glob every top-level `.md` file in a course folder; a subfolder is invisible to both without either needing to know an export file exists at all (confirmed in `e2e/export.spec.ts`). This also means every image reference inside an export needs a `../` prefix to still resolve from one level deeper than the `assets/...` paths are relative to.
+
+PDF export was considered and deliberately skipped for now (agreed 2026-10-10) - it would need either a markdown-to-HTML renderer or printing the actual rendered notes editor via Electron's `printToPDF`, real scope on its own rather than a quick addition to the Markdown path above.
+
 ## Keyboard shortcuts
 
 The goal is to eventually drive the whole app without touching the mouse; shortcuts are added incrementally rather than all at once. The registry lives in `src/shared/keybindings.ts` (action id, label, default binding) so adding a new one doesn't require touching the config-loading or guide code.
@@ -186,7 +196,7 @@ Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among
 
 11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long. **Done**, see "Slide outline" above.
 12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables). **Done**, see "Theme" above.
-13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide.
+13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide. **Done** for Markdown, see "Export" above; PDF deliberately skipped (see there too).
 14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does.
 15. Audio recording with timestamps tied to notes, local transcription to fill gaps. (Promoted from "Later ideas.")
 16. Pen and touch input for handwriting on slides. (Promoted from "Later ideas.")

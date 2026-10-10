@@ -43,6 +43,9 @@ const api = {
     ipcRenderer.invoke('recovery:read', notesPath),
   clearRecoverySnapshot: (notesPath: string): Promise<void> =>
     ipcRenderer.invoke('recovery:clear', notesPath),
+  exportDeck: (notesPath: string): Promise<string> => ipcRenderer.invoke('export:deck', notesPath),
+  exportCourse: (coursePath: string): Promise<string> =>
+    ipcRenderer.invoke('export:course', coursePath),
   onFlushRequest: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     ipcRenderer.on('app:flush-before-close', listener)

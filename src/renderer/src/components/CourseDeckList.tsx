@@ -9,6 +9,7 @@ interface CourseDeckListProps {
   onToggleCourse: (courseName: string) => void
   onOpenDeck: (coursePath: string, notesPath: string) => void
   onAddDeck: (courseName: string) => void
+  onExportCourse: (courseName: string) => void
   onRenameCourse: (courseName: string) => void
   onDeleteCourse: (courseName: string) => void
   onRenameDeck: (deck: DeckSummary) => void
@@ -45,6 +46,17 @@ function TrashIcon(): React.JSX.Element {
   )
 }
 
+function ExportIcon(): React.JSX.Element {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M7.25 1h1.5v7.69l2.1-2.1 1.06 1.06L8 11.56l-3.91-3.9 1.06-1.07 2.1 2.1V1ZM2 11h1.5v2.5h9V11H14v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3Z"
+      />
+    </svg>
+  )
+}
+
 // Pure rendering, used by the full-page HomeScreen (see use-course-browser.ts
 // for the data-fetching it drives it with).
 export function CourseDeckList({
@@ -56,6 +68,7 @@ export function CourseDeckList({
   onToggleCourse,
   onOpenDeck,
   onAddDeck,
+  onExportCourse,
   onRenameCourse,
   onDeleteCourse,
   onRenameDeck,
@@ -100,6 +113,14 @@ export function CourseDeckList({
                   onClick={() => onRenameCourse(courseName)}
                 >
                   <PencilIcon />
+                </button>
+                <button
+                  className="course-deck-list-icon-button"
+                  aria-label={`Export ${courseName}`}
+                  title="Export all decks to one file"
+                  onClick={() => onExportCourse(courseName)}
+                >
+                  <ExportIcon />
                 </button>
                 <button
                   className="course-deck-list-icon-button course-deck-list-icon-button-delete"

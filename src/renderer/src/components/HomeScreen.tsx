@@ -22,6 +22,7 @@ interface HomeScreenProps {
   // from scratch. With one: a specific course's "Add deck" action, which
   // pre-fills and locks that course name on the import screen.
   onImportNewDeck: (courseName?: string) => void
+  onExportCourse: (coursePath: string) => void
 }
 
 type Modal =
@@ -36,7 +37,8 @@ export function HomeScreen({
   lastCourse,
   lastDeck,
   onOpenDeck,
-  onImportNewDeck
+  onImportNewDeck,
+  onExportCourse
 }: HomeScreenProps): React.JSX.Element {
   const {
     courses,
@@ -161,6 +163,7 @@ export function HomeScreen({
             onToggleCourse={toggleCourse}
             onOpenDeck={onOpenDeck}
             onAddDeck={(courseName) => onImportNewDeck(courseName)}
+            onExportCourse={(courseName) => onExportCourse(joinPath(libraryRoot, courseName))}
             onRenameCourse={(courseName) =>
               openModal({
                 kind: 'renameCourse',

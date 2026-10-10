@@ -6,6 +6,7 @@ import { importDeck } from './import-writer'
 import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
+import { exportDeck, exportCourse } from './export-writer'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import { searchLibrary } from './search'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
@@ -119,6 +120,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('recovery:clear', (_event, notesPath: string): Promise<void> =>
     clearRecoverySnapshot(notesPath)
+  )
+
+  ipcMain.handle('export:deck', (_event, notesPath: string): Promise<string> =>
+    exportDeck(notesPath)
+  )
+
+  ipcMain.handle('export:course', (_event, coursePath: string): Promise<string> =>
+    exportCourse(coursePath)
   )
 
   ipcMain.handle('keybindings:getOverrides', (): Promise<KeybindingOverrides> =>

@@ -25,6 +25,8 @@ interface SelidaAPI {
   writeRecoverySnapshot: (notesPath: string, markdown: string) => Promise<void>
   readRecoverySnapshot: (notesPath: string) => Promise<string | null>
   clearRecoverySnapshot: (notesPath: string) => Promise<void>
+  exportDeck: (notesPath: string) => Promise<string>
+  exportCourse: (coursePath: string) => Promise<string>
   onFlushRequest: (callback: () => void) => () => void
   notifyFlushed: () => void
   getKeybindingOverrides: () => Promise<KeybindingOverrides>
