@@ -103,7 +103,7 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 
 - Every shortcut is user-configurable via a hand-edited `keybindings.json` in the app's user data folder, kept separate from the internal `config.json` since it's meant to be opened in a text editor. It's created pre-filled with the current defaults the first time the app reads it. Changes take effect on the next launch (no live file-watching).
 - An in-app "Hotkeys" guide (button, top-right of the editor screen) lists the actions and their currently-resolved bindings - a user's overrides, not just the defaults - and shows the config file's path.
-- Currently configurable: next slide (`Alt+ArrowRight` default) and previous slide (`Alt+ArrowLeft` default). More actions (snip, save, mode switch, ...) will get entries in the registry over time.
+- Currently configurable: next slide (`Alt+ArrowRight`), previous slide (`Alt+ArrowLeft`), toggle snip mode (`Alt+S`), bookmark the current slide (`Alt+B`), hide/show the slide panel (`Alt+P`), and save now (`Ctrl+S`, forces an immediate flush instead of waiting for the autosave debounce). Next/prev/toggle-snip are matched in `SlideViewer.tsx`'s own listener (state they act on lives there); bookmark/panel/save are matched in a separate listener in `App.tsx` (state they act on lives there instead). Switching capture mode isn't on this list - it isn't an existing action to attach a shortcut to (mode is only chosen once, at import time), so adding a shortcut for it would mean building that feature first, not just wiring a key to it.
 
 ## Risks and notes
 
@@ -128,7 +128,7 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 Agreed on 2026-10-09 towards a "production quality" app, in this order - one slice per session, same as slice 1's items. Feature/flow work first, then hardening/polish.
 
 1. Editor typing fixes - Tab-as-indent and no longer pre-filling slide-by-slide text. **Done**, see "Rich text" above and "First slice" item 3.
-2. More keyboard shortcuts - extend `src/shared/keybindings.ts` beyond next/previous slide (snip, save, mode switch, ...).
+2. More keyboard shortcuts - extend `src/shared/keybindings.ts` beyond next/previous slide (snip, save, mode switch, ...). **Done**, except mode switch (not an existing action - see "Keyboard shortcuts" above).
 3. Review mode - a screen to flip through starred/bookmarked slides.
 4. Flow/UX improvements to existing screens - not yet scoped; needs specific pain points (Home screen, import flow, slide/notes navigation) before it can become a slice.
 5. Main-process crash safety - catch `uncaughtException`/`unhandledRejection` in main, log to a rotating file in `userData`, handle `render-process-gone` (attempt reload instead of a dead window).

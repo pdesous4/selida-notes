@@ -5,12 +5,20 @@ import { NotesEditor } from './NotesEditor'
 import { SlideViewer, type ViewerSlide } from './SlideViewer'
 import { HotkeysGuide } from './HotkeysGuide'
 import { HomeScreen } from './HomeScreen'
-import { goToSlideSection, ensureSlideSectionEndsWithParagraph } from './tiptap/navigate'
+import {
+  goToSlideSection,
+  ensureSlideSectionEndsWithParagraph,
+  toggleBookmark
+} from './tiptap/navigate'
 import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
 import { joinPath, withoutExtension, baseName } from './join-path'
 import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
-import { resolveKeybindings, type ResolvedKeybindings } from '../../shared/keybindings'
+import {
+  resolveKeybindings,
+  matchesBinding,
+  type ResolvedKeybindings
+} from '../../shared/keybindings'
 import {
   parseNotesDocument,
   serializeNotesDocument,
@@ -214,6 +222,30 @@ function App(): React.JSX.Element {
       flushNow().finally(() => window.api.notifyFlushed())
     })
   }, [flushNow])
+
+  // Shortcuts for actions that already exist as buttons elsewhere on this
+  // screen (the star toggle, Hide/Show slides) plus a manual force-save -
+  // separate from SlideViewer's own listener (nextSlide/prevSlide/toggleSnip)
+  // since these act on state that lives here, not in the slide viewer.
+  useEffect(() => {
+    if (screen.kind !== 'editor') return
+
+    function handleKeyDown(event: KeyboardEvent): void {
+      if (matchesBinding(event, keybindings.toggleBookmark)) {
+        event.preventDefault()
+        if (editorRef.current) toggleBookmark(editorRef.current, currentPage)
+      } else if (matchesBinding(event, keybindings.toggleSlidePanel)) {
+        event.preventDefault()
+        setSlidesHidden((value) => !value)
+      } else if (matchesBinding(event, keybindings.saveNow)) {
+        event.preventDefault()
+        flushNow()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [screen.kind, keybindings, currentPage, flushNow])
 
   async function chooseLibraryRoot(): Promise<void> {
     const root = await window.api.chooseLibraryRoot()

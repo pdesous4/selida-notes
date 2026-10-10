@@ -6,7 +6,7 @@ import { launchIsolatedApp, createUserDataDir } from './launch-app'
 
 const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
 
-async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): Promise<void> {
+async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): Promise<string> {
   const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
 
   await app.evaluate(
@@ -29,6 +29,8 @@ async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): P
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
+
+  return libraryRoot
 }
 
 // The Hotkeys button is temporarily hidden (display: none in main.css) -
@@ -83,6 +85,86 @@ test('a custom keybindings.json remaps slide navigation', async () => {
   // The "guide reflects the override" assertion that used to follow here
   // is covered by the skipped test above instead, since both need the
   // Hotkeys button, which is temporarily hidden (display: none in main.css).
+
+  await app.close()
+})
+
+test('Alt+S toggles snip mode, same as clicking the Snip button', async () => {
+  test.setTimeout(180_000)
+
+  const app = await launchIsolatedApp()
+  await importDeck(app)
+  const window = await app.firstWindow()
+  const snipButton = window.getByRole('button', { name: /^(Snip|Cancel snip)$/ })
+
+  await expect(snipButton).toHaveAttribute('aria-pressed', 'false')
+  await window.keyboard.press('Alt+s')
+  await expect(snipButton).toHaveAttribute('aria-pressed', 'true')
+  await window.keyboard.press('Alt+s')
+  await expect(snipButton).toHaveAttribute('aria-pressed', 'false')
+
+  await app.close()
+})
+
+test('Alt+B bookmarks the slide the cursor is currently on', async () => {
+  test.setTimeout(180_000)
+
+  const app = await launchIsolatedApp()
+  await importDeck(app)
+  const window = await app.firstWindow()
+
+  const star = window.locator('#slide-section-1 [data-bookmark-toggle]')
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await window.keyboard.press('Alt+b')
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await window.keyboard.press('Alt+b')
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+
+  await app.close()
+})
+
+test('Alt+P hides and shows the slide panel, same as the Hide/Show slides button', async () => {
+  test.setTimeout(180_000)
+
+  const app = await launchIsolatedApp()
+  await importDeck(app)
+  const window = await app.firstWindow()
+
+  await expect(window.locator('.slide-viewer')).toBeVisible()
+  await window.keyboard.press('Alt+p')
+  await expect(window.locator('.slide-viewer')).toHaveCount(0)
+  await window.keyboard.press('Alt+p')
+  await expect(window.locator('.slide-viewer')).toBeVisible()
+
+  await app.close()
+})
+
+test('Ctrl+S saves immediately, not waiting for the autosave debounce', async () => {
+  test.setTimeout(180_000)
+
+  const app = await launchIsolatedApp()
+  const libraryRoot = await importDeck(app)
+  const window = await app.firstWindow()
+
+  await window.locator('#slide-section-1 .slide-section-notes').click()
+  await window.keyboard.type('saved by the shortcut, not the debounce')
+  await window.keyboard.press('Control+s')
+
+  const notesPath = join(libraryRoot, 'CS4451', 'Lecture 3.md')
+  // Autosave debounces for 1.5s - polling well under that window means a
+  // pass here can only be explained by the shortcut's immediate flush.
+  await expect
+    .poll(
+      () => {
+        try {
+          return readFileSync(notesPath, 'utf-8')
+        } catch {
+          return ''
+        }
+      },
+      { timeout: 1_000 }
+    )
+    .toContain('saved by the shortcut, not the debounce')
 
   await app.close()
 })

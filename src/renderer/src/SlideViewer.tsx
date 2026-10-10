@@ -112,12 +112,18 @@ export function SlideViewer({
       } else if (matchesBinding(event, keybindings.prevSlide) && index > 0) {
         event.preventDefault()
         onNavigate(slides[index - 1].page)
+      } else if (matchesBinding(event, keybindings.toggleSnip) && !hidden) {
+        // Guarded on !hidden: there's no rendered slide image to crop while
+        // the panel is hidden, so toggling snipMode here would just leave
+        // crop mode silently active until the panel is shown again.
+        event.preventDefault()
+        setSnipMode((value) => !value)
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [index, slides, keybindings, onNavigate])
+  }, [index, slides, keybindings, onNavigate, hidden])
 
   if (hidden) return null
 

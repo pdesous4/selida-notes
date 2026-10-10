@@ -10,7 +10,11 @@ export interface KeybindingAction {
 
 export const KEYBINDING_ACTIONS: KeybindingAction[] = [
   { id: 'nextSlide', label: 'Next slide', defaultBinding: 'Alt+ArrowRight' },
-  { id: 'prevSlide', label: 'Previous slide', defaultBinding: 'Alt+ArrowLeft' }
+  { id: 'prevSlide', label: 'Previous slide', defaultBinding: 'Alt+ArrowLeft' },
+  { id: 'toggleSnip', label: 'Toggle snip mode', defaultBinding: 'Alt+S' },
+  { id: 'toggleBookmark', label: 'Bookmark current slide', defaultBinding: 'Alt+B' },
+  { id: 'toggleSlidePanel', label: 'Hide/show slide panel', defaultBinding: 'Alt+P' },
+  { id: 'saveNow', label: 'Save now', defaultBinding: 'Ctrl+S' }
 ]
 
 // What a user's keybindings.json may contain: an action id mapped to a
