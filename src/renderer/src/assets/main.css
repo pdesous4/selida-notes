@@ -459,7 +459,7 @@ body {
 
 .course-deck-list-import {
   width: 100%;
-  margin-bottom: 16px;
+  margin-bottom: 20px;
 }
 
 .course-deck-list-courses {
@@ -468,56 +468,129 @@ body {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
+/* A row is just a hover/focus surface, not a bordered box - course and
+   deck rows differ in the typography of their primary button (below), not
+   in the row chrome itself. */
 .course-deck-list-row {
   display: flex;
   align-items: center;
   gap: 4px;
+  border-radius: 8px;
 }
 
-.course-deck-list-course {
+.course-deck-list-row:hover,
+.course-deck-list-row:focus-within {
+  background: var(--color-background-soft);
+}
+
+/* Rename/Delete/Add-deck stay out of the way until you're actually
+   pointed at the row - every row having the same three bordered buttons
+   permanently visible, same weight as the course/deck name itself, was
+   the main thing making the list feel noisy. Kept in normal flow (not
+   display:none) so keyboard focus still reaches them. */
+.course-deck-list-row-actions {
+  display: flex;
+  gap: 2px;
+  flex: none;
+  padding-right: 4px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.course-deck-list-row:hover .course-deck-list-row-actions,
+.course-deck-list-row:focus-within .course-deck-list-row-actions {
+  opacity: 1;
+}
+
+.course-deck-list-course,
+.course-deck-list-deck {
   flex: 1;
   min-width: 0;
   text-align: left;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.course-deck-list-course {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.course-deck-list-chevron {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--ev-c-text-2);
+  transition: transform 0.15s ease;
+}
+
+.course-deck-list-chevron-open {
+  transform: rotate(90deg);
 }
 
 .course-deck-list-decks {
   list-style: none;
-  margin: 4px 0 0;
-  padding: 0 0 0 16px;
+  margin: 2px 0 0;
+  padding: 0 0 0 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
-.course-deck-list-decks .course-deck-list-row > button:first-child {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
+.course-deck-list-deck {
+  font-size: 14px;
+  color: var(--ev-c-text-2);
+  border-left: 2px solid transparent;
 }
 
-.course-deck-list-decks button[aria-current='true'] {
-  border-color: #e05252;
-  color: #e05252;
+.course-deck-list-deck:hover {
+  color: var(--color-text);
 }
 
-.course-deck-list-action {
+/* The deck you currently have open - a calm accent rather than the same
+   red used for Delete, so "this is where you are" doesn't read as a
+   warning. */
+.course-deck-list-deck[aria-current='true'] {
+  color: #6aa8ff;
+  border-left-color: #6aa8ff;
+  font-weight: 500;
+}
+
+.course-deck-list-icon-button {
   flex: none;
-  font-size: 13px;
-  padding: 4px 10px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  padding: 0;
+  color: var(--ev-c-text-2);
 }
 
-.course-deck-list-action-delete:hover {
-  border-color: #e05252;
+.course-deck-list-icon-button:hover {
+  background: var(--ev-c-gray-3);
+  color: var(--color-text);
+}
+
+.course-deck-list-icon-button-delete:hover {
+  background: rgba(224, 82, 82, 0.15);
   color: #e05252;
 }
 
 .course-deck-list-empty {
   font-size: 13px;
   color: var(--ev-c-text-2);
-  padding: 4px 0;
+  padding: 4px 0 4px 10px;
 }
 
 .home-screen {
