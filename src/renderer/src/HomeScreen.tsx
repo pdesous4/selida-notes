@@ -18,7 +18,10 @@ interface HomeScreenProps {
   lastCourse: string
   lastDeck: string
   onOpenDeck: (coursePath: string, notesPath: string, page?: number) => void
-  onImportNewDeck: () => void
+  // No argument: the general "Import a new deck..." flow, course name typed
+  // from scratch. With one: a specific course's "Add deck" action, which
+  // pre-fills and locks that course name on the import screen.
+  onImportNewDeck: (courseName?: string) => void
 }
 
 type Modal =
@@ -146,7 +149,7 @@ export function HomeScreen({
         />
       ) : (
         <>
-          <button className="course-deck-list-import" onClick={onImportNewDeck}>
+          <button className="course-deck-list-import" onClick={() => onImportNewDeck()}>
             Import a new deck...
           </button>
           <CourseDeckList
@@ -157,6 +160,7 @@ export function HomeScreen({
             currentDeck={lastDeck}
             onToggleCourse={toggleCourse}
             onOpenDeck={onOpenDeck}
+            onAddDeck={(courseName) => onImportNewDeck(courseName)}
             onRenameCourse={(courseName) =>
               openModal({
                 kind: 'renameCourse',

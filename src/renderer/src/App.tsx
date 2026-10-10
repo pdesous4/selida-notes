@@ -120,6 +120,11 @@ async function loadDeck(coursePath: string, notesPath: string): Promise<EditorSc
 function App(): React.JSX.Element {
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
   const [course, setCourse] = useState('')
+  // True when the import screen was reached via a specific course's "Add
+  // deck" action (as opposed to the general "Import a new deck..." button)
+  // - locks the course name field so adding a lecture to an existing course
+  // can't accidentally create a near-duplicate course from a typo.
+  const [courseLocked, setCourseLocked] = useState(false)
   const [mode, setMode] = useState<CaptureMode>('continuous')
   const [importStatus, setImportStatus] = useState<ImportStatus>({ kind: 'idle' })
   const [currentPage, setCurrentPage] = useState(1)
@@ -436,14 +441,15 @@ function App(): React.JSX.Element {
     setScreen({ kind: 'home', libraryRoot })
   }
 
-  async function handleShowImport(): Promise<void> {
+  async function handleShowImport(presetCourse?: string): Promise<void> {
     if (!libraryRoot) return
     if (screen.kind === 'editor') await flushNow()
     if (screen.kind === 'editor' || screen.kind === 'home') {
       previousScreenRef.current = screen
       setHasPreviousScreen(true)
     }
-    setCourse('')
+    setCourse(presetCourse ?? '')
+    setCourseLocked(presetCourse !== undefined)
     setImportStatus({ kind: 'idle' })
     setScreen({ kind: 'import', libraryRoot })
   }
@@ -497,7 +503,9 @@ function App(): React.JSX.Element {
           placeholder="Course name (e.g. CS101)"
           value={course}
           onChange={(e) => setCourse(e.target.value)}
+          disabled={courseLocked}
         />
+        {courseLocked && <p className="import-course-locked-hint">Adding a deck to {course}.</p>}
         <fieldset className="capture-mode-choice">
           <legend>Notes mode</legend>
           <label>

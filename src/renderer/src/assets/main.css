@@ -448,6 +448,12 @@ body {
   word-break: break-all;
 }
 
+.import-course-locked-hint {
+  font-size: 13px;
+  color: var(--ev-c-text-2);
+  margin: -8px 0 8px;
+}
+
 /* <CourseDeckList>, used only by the full-page HomeScreen (there used to
    also be a popup switcher sharing this; dropped as redundant with Home). */
 

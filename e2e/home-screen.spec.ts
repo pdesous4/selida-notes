@@ -5,6 +5,7 @@ import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
 
 const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+const REAL_DECK_2 = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 2.pdf'
 
 test('switching between two courses via Home preserves notes', async () => {
   test.setTimeout(180_000)
@@ -98,6 +99,64 @@ test('canceling "import a new deck" from Home returns to Home', async () => {
   await window.getByRole('button', { name: 'Cancel' }).click()
   await expect(window.getByRole('heading', { name: 'Selida Notes' })).toBeVisible()
   await expect(window.getByRole('button', { name: 'CS4451', exact: true })).toBeVisible()
+
+  await app.close()
+})
+
+test('"Add deck" on a course pre-fills and locks its name, adding to that same course', async () => {
+  test.setTimeout(180_000)
+
+  const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
+  const app = await launchIsolatedApp()
+
+  await app.evaluate(
+    ({ dialog }, { libraryRoot, deckPath }) => {
+      let call = 0
+      dialog.showOpenDialog = (async () => {
+        call++
+        return call === 1
+          ? { canceled: false, filePaths: [libraryRoot] }
+          : { canceled: false, filePaths: [deckPath] }
+      }) as typeof dialog.showOpenDialog
+    },
+    { libraryRoot, deckPath: REAL_DECK }
+  )
+
+  const window = await app.firstWindow()
+  await window.getByRole('button', { name: 'Choose library folder' }).click()
+  await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
+  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
+    timeout: 150_000
+  })
+
+  await window.getByRole('button', { name: 'Home' }).click()
+  await window.getByRole('button', { name: 'CS4451', exact: true }).click()
+  await window.getByRole('button', { name: 'Add a deck to CS4451' }).click()
+
+  const courseInput = window.getByPlaceholder('Course name (e.g. CS101)')
+  await expect(courseInput).toHaveValue('CS4451')
+  await expect(courseInput).toBeDisabled()
+  await expect(window.getByText('Adding a deck to CS4451.')).toBeVisible()
+
+  await app.evaluate(({ dialog }, deckPath) => {
+    dialog.showOpenDialog = (async () => ({
+      canceled: false,
+      filePaths: [deckPath]
+    })) as typeof dialog.showOpenDialog
+  }, REAL_DECK_2)
+
+  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
+    timeout: 150_000
+  })
+
+  // Both decks ended up under the same course, not a near-duplicate one.
+  await window.getByRole('button', { name: 'Home' }).click()
+  await expect(window.getByRole('button', { name: 'CS4451', exact: true })).toHaveCount(1)
+  await window.getByRole('button', { name: 'CS4451', exact: true }).click()
+  await expect(window.getByRole('button', { name: 'Lecture 2', exact: true })).toBeVisible()
+  await expect(window.getByRole('button', { name: 'Lecture 3', exact: true })).toBeVisible()
 
   await app.close()
 })

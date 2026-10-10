@@ -8,6 +8,7 @@ interface CourseDeckListProps {
   currentDeck: string
   onToggleCourse: (courseName: string) => void
   onOpenDeck: (coursePath: string, notesPath: string) => void
+  onAddDeck: (courseName: string) => void
   onRenameCourse: (courseName: string) => void
   onDeleteCourse: (courseName: string) => void
   onRenameDeck: (deck: DeckSummary) => void
@@ -24,6 +25,7 @@ export function CourseDeckList({
   currentDeck,
   onToggleCourse,
   onOpenDeck,
+  onAddDeck,
   onRenameCourse,
   onDeleteCourse,
   onRenameDeck,
@@ -43,6 +45,13 @@ export function CourseDeckList({
                 onClick={() => onToggleCourse(courseName)}
               >
                 {courseName}
+              </button>
+              <button
+                className="course-deck-list-action"
+                aria-label={`Add a deck to ${courseName}`}
+                onClick={() => onAddDeck(courseName)}
+              >
+                Add deck
               </button>
               <button
                 className="course-deck-list-action"
