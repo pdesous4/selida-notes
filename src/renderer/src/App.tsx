@@ -6,6 +6,7 @@ import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
 import { HotkeysGuide } from './components/HotkeysGuide'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
+import { RecoveryPrompt } from './components/RecoveryPrompt'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
@@ -59,6 +60,10 @@ interface EditorScreen {
   mode: CaptureMode
   content: JSONContent
   slides: ViewerSlide[]
+  // Set when a recovery snapshot exists for this deck - the signal that
+  // the last session ended before a real save ever caught up to it (an
+  // ordinary close always clears it - see saveNow below).
+  recoveryMarkdown: string | null
 }
 
 interface DeckInfo {
@@ -96,6 +101,7 @@ async function loadDeck(coursePath: string, notesPath: string): Promise<EditorSc
   const markdown = await window.api.readNotesFile(notesPath)
   const doc = parseNotesDocument(markdown)
   const deckBaseName = sanitizeFileNamePart(withoutExtension(doc.deck))
+  const recoveryMarkdown = await window.api.readRecoverySnapshot(notesPath)
 
   return {
     kind: 'editor',
@@ -113,7 +119,8 @@ async function loadDeck(coursePath: string, notesPath: string): Promise<EditorSc
       imageUrl: toAssetUrl(
         joinPath(coursePath, `assets/${slideAssetFileName(deckBaseName, slide.page)}`)
       )
-    }))
+    })),
+    recoveryMarkdown
   }
 }
 
@@ -133,6 +140,13 @@ function App(): React.JSX.Element {
   // null means the Review mode modal is closed; an array (possibly empty)
   // is the snapshot of bookmarked pages taken at the moment it was opened.
   const [reviewPages, setReviewPages] = useState<number[] | null>(null)
+  // Set whenever a just-loaded deck has a leftover recovery snapshot -
+  // null means there's nothing to prompt about.
+  const [pendingRecovery, setPendingRecovery] = useState<{
+    coursePath: string
+    notesPath: string
+    markdown: string
+  } | null>(null)
   const [keybindings, setKeybindings] = useState<ResolvedKeybindings>(() => resolveKeybindings({}))
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
@@ -144,6 +158,7 @@ function App(): React.JSX.Element {
 
   const editorRef = useRef<Editor | null>(null)
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const recoverySnapshotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const deckInfoRef = useRef<DeckInfo | null>(null)
   const editorScreenRef = useRef<HTMLDivElement>(null)
   // Set right before opening a deck to a specific slide (a search result),
@@ -188,6 +203,13 @@ function App(): React.JSX.Element {
           const resolvedPage = last.page ?? editorScreen.slides[0]?.page ?? 1
           pendingJumpPageRef.current = resolvedPage
           setCurrentPage(resolvedPage)
+          if (editorScreen.recoveryMarkdown !== null) {
+            setPendingRecovery({
+              coursePath: editorScreen.coursePath,
+              notesPath: editorScreen.notesPath,
+              markdown: editorScreen.recoveryMarkdown
+            })
+          }
           setScreen(editorScreen)
           return
         } catch {
@@ -221,6 +243,9 @@ function App(): React.JSX.Element {
 
     const doc = editorContentToNotesDocument(editor, info.course, info.deck, info.mode)
     await window.api.writeNotesFile(info.notesPath, serializeNotesDocument(doc))
+    // The real file is now at least as fresh as anything the recovery
+    // snapshot could hold, so there's nothing left for it to recover.
+    await window.api.clearRecoverySnapshot(info.notesPath)
   }, [])
 
   const scheduleSave = useCallback((): void => {
@@ -229,6 +254,23 @@ function App(): React.JSX.Element {
       saveNow()
     }, 1500)
   }, [saveNow])
+
+  // A separate, much shorter debounce than the real save above - a true
+  // crash between real-save debounce ticks only loses whatever typing
+  // happened in this shorter window, not the full 1.5s. Writes to its own
+  // file (main/recovery.ts) rather than the real notes file, so a snapshot
+  // can never race with or corrupt the file the rest of the app treats as
+  // authoritative.
+  const scheduleRecoverySnapshot = useCallback((): void => {
+    if (recoverySnapshotTimerRef.current) clearTimeout(recoverySnapshotTimerRef.current)
+    recoverySnapshotTimerRef.current = setTimeout(() => {
+      const editor = editorRef.current
+      const info = deckInfoRef.current
+      if (!editor || !info) return
+      const doc = editorContentToNotesDocument(editor, info.course, info.deck, info.mode)
+      window.api.writeRecoverySnapshot(info.notesPath, serializeNotesDocument(doc))
+    }, 400)
+  }, [])
 
   // Cancels any pending debounced autosave before flushing, so a stale
   // timer can't fire later with refs that have since moved on to a
@@ -239,6 +281,7 @@ function App(): React.JSX.Element {
   // position needs to be fresh for next time.
   const flushNow = useCallback(async (): Promise<void> => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+    if (recoverySnapshotTimerRef.current) clearTimeout(recoverySnapshotTimerRef.current)
     await saveNow()
 
     const info = deckInfoRef.current
@@ -344,6 +387,34 @@ function App(): React.JSX.Element {
     handleNavigate(page)
   }
 
+  function handleDiscardRecovery(): void {
+    if (!pendingRecovery) return
+    window.api.clearRecoverySnapshot(pendingRecovery.notesPath)
+    setPendingRecovery(null)
+  }
+
+  async function handleRestoreRecovery(): Promise<void> {
+    if (!pendingRecovery) return
+    const editor = editorRef.current
+    if (!editor) return
+
+    const doc = parseNotesDocument(pendingRecovery.markdown)
+    // setContent resets the selection to wherever the fresh doc happens to
+    // put it (the end, in practice) - without restoring it back to the
+    // page you were already on, flushNow below would persist that instead
+    // as your "current page" and the next launch would land on the last
+    // slide rather than where you actually were.
+    const pageBeforeRestore = currentPageRef.current
+    editor.commands.setContent(notesDocumentToEditorContent(doc, pendingRecovery.coursePath))
+    goToSlideSection(editor, pageBeforeRestore)
+    setPendingRecovery(null)
+    // Immediately persists the restored content as the real file (and
+    // clears the now-redundant recovery snapshot, via saveNow) rather than
+    // leaving it to the debounce - a second crash right after restoring
+    // shouldn't be able to lose it again.
+    await flushNow()
+  }
+
   // Pointer capture (rather than window-level listeners) keeps move/up
   // events targeting the resizer even when a fast drag briefly leaves its
   // thin hit area.
@@ -425,6 +496,11 @@ function App(): React.JSX.Element {
     await window.api.setLastOpenedDeck({ coursePath, notesPath, page: resolvedPage })
     pendingJumpPageRef.current = resolvedPage
     setCurrentPage(resolvedPage)
+    setPendingRecovery(
+      editorScreen.recoveryMarkdown !== null
+        ? { coursePath, notesPath, markdown: editorScreen.recoveryMarkdown }
+        : null
+    )
     previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(editorScreen)
@@ -570,6 +646,9 @@ function App(): React.JSX.Element {
           onJumpToSlide={handleJumpFromReview}
         />
       )}
+      {pendingRecovery && pendingRecovery.notesPath === screen.notesPath && (
+        <RecoveryPrompt onDiscard={handleDiscardRecovery} onRestore={handleRestoreRecovery} />
+      )}
       <SlideViewer
         slides={screen.slides}
         currentPage={currentPage}
@@ -606,7 +685,10 @@ function App(): React.JSX.Element {
             pendingJumpPageRef.current = null
           }
         }}
-        onChange={scheduleSave}
+        onChange={() => {
+          scheduleSave()
+          scheduleRecoverySnapshot()
+        }}
         onCursorSlideChange={handleCursorSlideChange}
       />
     </div>

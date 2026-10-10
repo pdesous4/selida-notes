@@ -749,3 +749,29 @@ body {
   background: #c94545;
   border-color: #c94545;
 }
+
+.recovery-prompt-panel {
+  width: min(420px, 90vw);
+}
+
+.recovery-prompt-panel p {
+  color: var(--ev-c-text-2);
+  margin-bottom: 16px;
+}
+
+.recovery-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.recovery-prompt-restore {
+  background: #6aa8ff;
+  border-color: #6aa8ff;
+  color: #1b1b1f;
+}
+
+.recovery-prompt-restore:hover {
+  background: #4f8fe8;
+  border-color: #4f8fe8;
+}

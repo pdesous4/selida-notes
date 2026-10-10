@@ -37,6 +37,12 @@ const api = {
     ipcRenderer.invoke('notes:writeFile', notesPath, markdown),
   saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('assets:saveSnip', coursePath, fileName, png),
+  writeRecoverySnapshot: (notesPath: string, markdown: string): Promise<void> =>
+    ipcRenderer.invoke('recovery:write', notesPath, markdown),
+  readRecoverySnapshot: (notesPath: string): Promise<string | null> =>
+    ipcRenderer.invoke('recovery:read', notesPath),
+  clearRecoverySnapshot: (notesPath: string): Promise<void> =>
+    ipcRenderer.invoke('recovery:clear', notesPath),
   onFlushRequest: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     ipcRenderer.on('app:flush-before-close', listener)

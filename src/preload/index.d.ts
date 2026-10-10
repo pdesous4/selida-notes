@@ -22,6 +22,9 @@ interface SelidaAPI {
   readNotesFile: (notesPath: string) => Promise<string>
   writeNotesFile: (notesPath: string, markdown: string) => Promise<void>
   saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array) => Promise<string>
+  writeRecoverySnapshot: (notesPath: string, markdown: string) => Promise<void>
+  readRecoverySnapshot: (notesPath: string) => Promise<string | null>
+  clearRecoverySnapshot: (notesPath: string) => Promise<void>
   onFlushRequest: (callback: () => void) => () => void
   notifyFlushed: () => void
   getKeybindingOverrides: () => Promise<KeybindingOverrides>
