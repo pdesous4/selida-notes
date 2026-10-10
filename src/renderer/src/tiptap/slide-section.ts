@@ -66,6 +66,7 @@ export const SlideSection = Node.create({
             'data-bookmark-toggle': '',
             'data-page': attrs.page,
             'aria-pressed': attrs.bookmarked ? 'true' : 'false',
+            'aria-label': attrs.bookmarked ? 'Remove bookmark' : 'Bookmark this slide',
             title: attrs.bookmarked ? 'Remove bookmark' : 'Bookmark this slide'
           },
           attrs.bookmarked ? '★' : '☆'

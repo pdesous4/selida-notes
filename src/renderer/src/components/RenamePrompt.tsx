@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
 interface RenamePromptProps {
   title: string
@@ -19,6 +20,7 @@ export function RenamePrompt({
   onSubmit
 }: RenamePromptProps): React.JSX.Element {
   const [name, setName] = useState(initialValue)
+  const containerRef = useModalFocusTrap<HTMLFormElement>(onCancel)
 
   function submit(event: FormEvent): void {
     event.preventDefault()
@@ -30,7 +32,10 @@ export function RenamePrompt({
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <form
+        ref={containerRef}
         className="modal-panel rename-prompt-panel"
+        role="dialog"
+        aria-label={title}
         onClick={(event) => event.stopPropagation()}
         onSubmit={submit}
       >

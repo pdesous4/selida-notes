@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ViewerSlide } from './SlideViewer'
+import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
 interface ReviewModeProps {
   slides: ViewerSlide[]
@@ -20,6 +21,7 @@ export function ReviewMode({
   onJumpToSlide
 }: ReviewModeProps): React.JSX.Element {
   const [index, setIndex] = useState(0)
+  const containerRef = useModalFocusTrap<HTMLDivElement>(onClose)
 
   const page = bookmarkedPages[index]
   const slide = slides.find((s) => s.page === page)
@@ -27,6 +29,7 @@ export function ReviewMode({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
+        ref={containerRef}
         className="modal-panel review-mode-panel"
         role="dialog"
         aria-label="Review starred slides"

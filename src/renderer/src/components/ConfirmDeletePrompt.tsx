@@ -1,3 +1,5 @@
+import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
+
 interface ConfirmDeletePromptProps {
   title: string
   message: string
@@ -16,9 +18,12 @@ export function ConfirmDeletePrompt({
   onCancel,
   onConfirm
 }: ConfirmDeletePromptProps): React.JSX.Element {
+  const containerRef = useModalFocusTrap<HTMLDivElement>(onCancel)
+
   return (
     <div className="modal-backdrop" onClick={onCancel}>
       <div
+        ref={containerRef}
         className="modal-panel confirm-delete-panel"
         role="alertdialog"
         aria-label={title}

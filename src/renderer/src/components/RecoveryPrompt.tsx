@@ -1,3 +1,5 @@
+import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
+
 interface RecoveryPromptProps {
   onDiscard: () => void
   onRestore: () => void
@@ -10,9 +12,12 @@ interface RecoveryPromptProps {
 // for the same reason every other dialog here is a custom modal: nothing
 // in this flow should look or behave differently from the rest of the app.
 export function RecoveryPrompt({ onDiscard, onRestore }: RecoveryPromptProps): React.JSX.Element {
+  const containerRef = useModalFocusTrap<HTMLDivElement>(onDiscard)
+
   return (
     <div className="modal-backdrop" onClick={onDiscard}>
       <div
+        ref={containerRef}
         className="modal-panel recovery-prompt-panel"
         role="alertdialog"
         aria-label="Restore unsaved changes"

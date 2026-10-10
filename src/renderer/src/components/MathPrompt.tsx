@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { Editor } from '@tiptap/core'
+import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
 interface MathPromptProps {
   editor: Editor
@@ -12,6 +13,7 @@ interface MathPromptProps {
 // (see tiptap/slash-command.ts) rather than a toolbar button.
 export function MathPrompt({ editor, onClose }: MathPromptProps): React.JSX.Element {
   const [latex, setLatex] = useState('')
+  const containerRef = useModalFocusTrap<HTMLFormElement>(onClose)
 
   function submit(event: FormEvent): void {
     event.preventDefault()
@@ -27,7 +29,10 @@ export function MathPrompt({ editor, onClose }: MathPromptProps): React.JSX.Elem
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <form
+        ref={containerRef}
         className="modal-panel math-prompt-panel"
+        role="dialog"
+        aria-label="Insert math equation"
         onClick={(event) => event.stopPropagation()}
         onSubmit={submit}
       >

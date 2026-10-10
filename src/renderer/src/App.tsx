@@ -460,6 +460,27 @@ function App(): React.JSX.Element {
     }
   }
 
+  // A pointer-only "separator" has nothing a keyboard user can do with it
+  // at all - ARIA's separator pattern expects Left/Right (for a vertical
+  // one) to nudge it when it's focusable, same role the drag already
+  // plays for a mouse.
+  function handlePaneResizerKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+    const STEP = 2
+    let next: number | null = null
+    if (event.key === 'ArrowLeft') next = slideViewerWidth - STEP
+    else if (event.key === 'ArrowRight') next = slideViewerWidth + STEP
+    if (next === null) return
+
+    event.preventDefault()
+    const clamped = clampSlideViewerWidth(next)
+    setSlideViewerWidth(clamped)
+    try {
+      localStorage.setItem(SLIDE_VIEWER_WIDTH_STORAGE_KEY, String(clamped))
+    } catch {
+      // Private browsing / storage disabled - the split just won't persist.
+    }
+  }
+
   // The reverse direction: as the student's cursor moves between sections
   // (typing, clicking, arrow keys), the slide viewer follows along. Doesn't
   // touch the editor itself, so it can't fight with goToSlideSection.
@@ -706,9 +727,14 @@ function App(): React.JSX.Element {
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize slides and notes"
+          aria-valuenow={Math.round(slideViewerWidth)}
+          aria-valuemin={MIN_SLIDE_VIEWER_WIDTH_PERCENT}
+          aria-valuemax={MAX_SLIDE_VIEWER_WIDTH_PERCENT}
+          tabIndex={0}
           onPointerDown={handlePaneResizerPointerDown}
           onPointerMove={handlePaneResizerPointerMove}
           onPointerUp={handlePaneResizerPointerUp}
+          onKeyDown={handlePaneResizerKeyDown}
         />
       )}
       <NotesEditor

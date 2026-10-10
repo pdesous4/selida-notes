@@ -40,8 +40,14 @@ body {
 }
 
 .pane-resizer:hover,
-.pane-resizer:active {
+.pane-resizer:active,
+.pane-resizer:focus-visible {
   background: var(--ev-c-gray-1);
+}
+
+.pane-resizer:focus-visible {
+  outline: 2px solid var(--ev-c-gray-1);
+  outline-offset: 2px;
 }
 
 .slide-viewer-frame {
