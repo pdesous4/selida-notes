@@ -4,8 +4,23 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
 import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from './asset-protocol'
+import { appendCrashLog } from './crash-log'
 
 registerAssetProtocolAsPrivileged()
+
+// Catches what would otherwise be a silent, traceless failure - these can
+// happen at any point (including before a window exists), so registered
+// before anything else runs. appendCrashLog is fire-and-forget by design:
+// a handler that itself depends on an awaited promise settling is one more
+// thing that can go wrong while the process is already in a bad state.
+process.on('uncaughtException', (error) => {
+  appendCrashLog(`Uncaught exception in main: ${error.stack ?? error.message}`)
+})
+
+process.on('unhandledRejection', (reason) => {
+  const message = reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)
+  appendCrashLog(`Unhandled rejection in main: ${message}`)
+})
 
 function createWindow(): BrowserWindow {
   // Create the browser window.
@@ -28,6 +43,29 @@ function createWindow(): BrowserWindow {
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
+  })
+
+  // A renderer crash (not a normal close - 'clean-exit' is excluded below)
+  // would otherwise leave a permanently blank, dead window with no way back
+  // short of relaunching the whole app. Reloading re-runs the normal
+  // startup flow, which reopens the last-saved deck from disk - the
+  // renderer's in-memory state is gone either way, so there's nothing a
+  // reload loses that the crash itself hadn't already lost. Capped so a
+  // renderer that crashes immediately on every load can't reload forever.
+  let renderProcessGoneCount = 0
+  mainWindow.webContents.on('did-finish-load', () => {
+    renderProcessGoneCount = 0
+  })
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    appendCrashLog(`Renderer process gone: reason=${details.reason} exitCode=${details.exitCode}`)
+    if (details.reason === 'clean-exit') return
+
+    renderProcessGoneCount++
+    if (renderProcessGoneCount > 3) {
+      appendCrashLog('Renderer crashed repeatedly - not attempting another automatic reload.')
+      return
+    }
+    mainWindow.webContents.reload()
   })
 
   // Give the renderer a chance to flush an in-flight debounced autosave
