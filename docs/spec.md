@@ -125,11 +125,8 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 
 ## Later ideas
 
-- Audio recording with timestamps tied to notes, local transcription to fill gaps.
-- Re-matching notes to a revised deck.
-- Pen and touch input for handwriting on slides.
 - Mac and Linux builds.
-- More keyboard shortcuts (snip, save, switch capture mode, ...) added to the `src/shared/keybindings.ts` registry, working toward never needing the mouse during a lecture.
+- More keyboard shortcuts (switch capture mode, ...) added to the `src/shared/keybindings.ts` registry, working toward never needing the mouse during a lecture.
 - Plugin support. The natural hooks already exist as data-driven lists - `createNoteExtensions()` (TipTap nodes/marks) and the slash-command item list - so letting a plugin register more entries into those is mostly mechanical. The real decision is trust: plain JS loaded from a local folder with full Node/Electron privilege (simple, Obsidian-style, fine if the user chooses what they install) versus a sandboxed plugin API (real engineering effort, only worth it for a public plugin registry of untrusted code). Start with the trusted/local-folder model and only the editor-extension hook if this is ever picked up.
 
 ## Backlog
@@ -150,6 +147,16 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 9. Empty/loading states - explicit empty states for "no courses yet," "no decks in this course," and "no search results."
 10. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`), ARIA labels on icon-only buttons, keyboard-operability audit.
 
+Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among these and items 6-10 above still to be picked per session, same as before):
+
+11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long.
+12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables).
+13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide.
+14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does.
+15. Audio recording with timestamps tied to notes, local transcription to fill gaps. (Promoted from "Later ideas.")
+16. Pen and touch input for handwriting on slides. (Promoted from "Later ideas.")
+17. Re-matching notes to a revised deck - a professor re-uploads updated slides; match slides by content (page numbers aren't stable - see "Risks and notes") rather than starting the deck's notes over, and decide how to merge with notes already written for the old version. The biggest lift of this group. (Promoted from "Later ideas"; also the one non-goal explicitly called out as "planned, not in the first slice" from the start - see "Non-goals for now.")
+
 ## Open questions
 
-None outstanding for slice 1. Revisit later: re-matching notes to a revised deck, Mac/Linux support, audio/transcription, and library-wide review mode (currently deck-scoped - see "Review mode" above) (see "Later ideas").
+None outstanding for slice 1. Mac/Linux support stays a later idea (see "Later ideas"); re-matching a revised deck, audio/transcription, and library-wide review mode are now tracked in "Backlog" above instead of just "revisit later."
