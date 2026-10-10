@@ -146,6 +146,10 @@ The other kind of failure - an IPC call that actually completes, just with an er
 
 This still doesn't cover a true crash of the main process itself (as opposed to the renderer, or a hard kill of the whole app as simulated above) - main-process state here is minimal (mostly just forwarding IPC calls), so the exposure is small, but it's not nothing.
 
+## Theme
+
+The app follows the OS light/dark setting (`prefers-color-scheme`) rather than being hardcoded dark - Chromium (and so Electron) already tracks the OS setting against that media query with no wiring needed on the app's side. `assets/base.css` keeps a handful of fixed color constants (`--ev-c-white`/`--ev-c-black` and their soft/mute variants) that never change, and defines the actual theme as _semantic_ tokens built from them (`--color-background`, `--color-text`, `--ev-c-gray-*`, `--ev-c-text-*`, `--ev-button-alt-*`) - light as the plain `:root` default, dark as an override under `@media (prefers-color-scheme: dark)`. The rest of `main.css` already read colors through these tokens rather than literal hex values almost everywhere, so most of the UI picked up both themes for free; the couple of places with a literal color (the `==highlight==` mark's gold background, the Restore button's blue) are intentional fixed pairings of a background with readable text on it, not meant to track the page theme, so they're unchanged. No in-app toggle yet - just the OS preference. Verified in `e2e/theme.spec.ts` via Playwright's `page.emulateMedia({ colorScheme })`, checking the actual computed background color changes between the two.
+
 ## Risks and notes
 
 - Windows filesystem: case-insensitive paths, forbidden characters in file names, briefly locked files. Autosave uses temp file plus rename with retries.
@@ -181,7 +185,7 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among these and items 6-10 above still to be picked per session, same as before):
 
 11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long. **Done**, see "Slide outline" above.
-12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables).
+12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables). **Done**, see "Theme" above.
 13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide.
 14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does.
 15. Audio recording with timestamps tied to notes, local transcription to fill gaps. (Promoted from "Later ideas.")

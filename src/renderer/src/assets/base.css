@@ -1,3 +1,6 @@
+/* Fixed color constants, the same in both themes - only the *semantic*
+   tokens below (--color-*, --ev-c-gray-*, --ev-c-text-*, --ev-button-alt-*)
+   actually switch between them. */
 :root {
   --ev-c-white: #ffffff;
   --ev-c-white-soft: #f8f8f8;
@@ -6,14 +9,21 @@
   --ev-c-black: #1b1b1f;
   --ev-c-black-soft: #222222;
   --ev-c-black-mute: #282828;
+}
 
-  --ev-c-gray-1: #515c67;
-  --ev-c-gray-2: #414853;
-  --ev-c-gray-3: #32363f;
+/* Light is the default (no system preference, or an explicit light one);
+   dark overrides it under the media query below. The app has no in-app
+   toggle (yet) - this follows prefers-color-scheme only, which Chromium
+   (and so Electron) already tracks against the OS setting with no extra
+   wiring needed on the app's side. */
+:root {
+  --ev-c-gray-1: #d1d5db;
+  --ev-c-gray-2: #e5e7eb;
+  --ev-c-gray-3: #f3f4f6;
 
-  --ev-c-text-1: rgba(255, 255, 245, 0.86);
-  --ev-c-text-2: rgba(235, 235, 245, 0.6);
-  --ev-c-text-3: rgba(235, 235, 245, 0.38);
+  --ev-c-text-1: rgba(17, 17, 20, 0.92);
+  --ev-c-text-2: rgba(17, 17, 20, 0.6);
+  --ev-c-text-3: rgba(17, 17, 20, 0.38);
 
   --ev-button-alt-border: transparent;
   --ev-button-alt-text: var(--ev-c-text-1);
@@ -21,14 +31,28 @@
   --ev-button-alt-hover-border: transparent;
   --ev-button-alt-hover-text: var(--ev-c-text-1);
   --ev-button-alt-hover-bg: var(--ev-c-gray-2);
-}
 
-:root {
-  --color-background: var(--ev-c-black);
-  --color-background-soft: var(--ev-c-black-soft);
-  --color-background-mute: var(--ev-c-black-mute);
+  --color-background: var(--ev-c-white);
+  --color-background-soft: var(--ev-c-white-soft);
+  --color-background-mute: var(--ev-c-white-mute);
 
   --color-text: var(--ev-c-text-1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ev-c-gray-1: #515c67;
+    --ev-c-gray-2: #414853;
+    --ev-c-gray-3: #32363f;
+
+    --ev-c-text-1: rgba(255, 255, 245, 0.86);
+    --ev-c-text-2: rgba(235, 235, 245, 0.6);
+    --ev-c-text-3: rgba(235, 235, 245, 0.38);
+
+    --color-background: var(--ev-c-black);
+    --color-background-soft: var(--ev-c-black-soft);
+    --color-background-mute: var(--ev-c-black-mute);
+  }
 }
 
 *,
