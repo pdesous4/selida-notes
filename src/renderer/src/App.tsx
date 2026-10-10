@@ -484,7 +484,7 @@ function App(): React.JSX.Element {
               checked={mode === 'slide-by-slide'}
               onChange={() => setMode('slide-by-slide')}
             />
-            Slide by slide - every slide&apos;s image and text pre-filled
+            Slide by slide - every slide&apos;s image
           </label>
         </fieldset>
         <button onClick={startImport} disabled={course.trim().length === 0}>
