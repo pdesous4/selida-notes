@@ -66,6 +66,22 @@ export function ensureSlideSectionEndsWithParagraph(editor: Editor, page: number
   editor.chain().insertContentAt(insertPos, { type: 'paragraph' }).run()
 }
 
+// Every bookmarked slide's page number, in deck order - the source Review
+// mode (App.tsx) reads from, rather than keeping its own copy of something
+// the editor's doc already tracks (the star button's own flag).
+export function listBookmarkedPages(editor: Editor): number[] {
+  const pages: number[] = []
+
+  editor.state.doc.descendants((node) => {
+    if (node.type.name === 'slideSection' && node.attrs.bookmarked) {
+      pages.push(node.attrs.page as number)
+    }
+    return true
+  })
+
+  return pages
+}
+
 // Flips the bookmarked flag on a slide's section (the star button in its
 // header). Doesn't move the cursor or focus the editor, since this is a
 // click on a non-editable button, not a text edit.

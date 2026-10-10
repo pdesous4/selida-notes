@@ -5,10 +5,12 @@ import { NotesEditor } from './NotesEditor'
 import { SlideViewer, type ViewerSlide } from './SlideViewer'
 import { HotkeysGuide } from './HotkeysGuide'
 import { HomeScreen } from './HomeScreen'
+import { ReviewMode } from './ReviewMode'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
-  toggleBookmark
+  toggleBookmark,
+  listBookmarkedPages
 } from './tiptap/navigate'
 import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
 import { joinPath, withoutExtension, baseName } from './join-path'
@@ -121,6 +123,9 @@ function App(): React.JSX.Element {
   const [currentPage, setCurrentPage] = useState(1)
   const [slidesHidden, setSlidesHidden] = useState(false)
   const [slideViewerWidth, setSlideViewerWidth] = useState(loadSlideViewerWidth)
+  // null means the Review mode modal is closed; an array (possibly empty)
+  // is the snapshot of bookmarked pages taken at the moment it was opened.
+  const [reviewPages, setReviewPages] = useState<number[] | null>(null)
   const [keybindings, setKeybindings] = useState<ResolvedKeybindings>(() => resolveKeybindings({}))
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
@@ -298,6 +303,16 @@ function App(): React.JSX.Element {
   function handleNavigate(page: number): void {
     setCurrentPage(page)
     if (editorRef.current) goToSlideSection(editorRef.current, page)
+  }
+
+  function handleOpenReview(): void {
+    if (!editorRef.current) return
+    setReviewPages(listBookmarkedPages(editorRef.current))
+  }
+
+  function handleJumpFromReview(page: number): void {
+    setReviewPages(null)
+    handleNavigate(page)
   }
 
   // Pointer capture (rather than window-level listeners) keeps move/up
@@ -501,7 +516,18 @@ function App(): React.JSX.Element {
         >
           {slidesHidden ? 'Show slides' : 'Hide slides'}
         </button>
+        <button className="review-mode-trigger" onClick={handleOpenReview}>
+          Review
+        </button>
       </div>
+      {reviewPages !== null && (
+        <ReviewMode
+          slides={screen.slides}
+          bookmarkedPages={reviewPages}
+          onClose={() => setReviewPages(null)}
+          onJumpToSlide={handleJumpFromReview}
+        />
+      )}
       <SlideViewer
         slides={screen.slides}
         currentPage={currentPage}

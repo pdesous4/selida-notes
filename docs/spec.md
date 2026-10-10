@@ -71,7 +71,7 @@ The notes area supports real formatting, not just plain text: bold/italic/strike
 
 It all round-trips through the saved Markdown file (see `docs/notes-format.md`'s "Rich text" section for exactly what's supported and how the conversion works).
 
-A star button in each slide's heading bookmarks it for later review (the slide marker's `bookmarked` flag) - just the flag and the toggle for now; an actual "browse starred slides" screen stays a later-ideas item (see "Review mode" below).
+A star button in each slide's heading bookmarks it for later review (the slide marker's `bookmarked` flag) - see "Review mode" below for the screen that actually browses starred slides.
 
 Tab inserts an indent at the cursor, like in a word processor, instead of the browser's default of moving focus out of the editor - `tiptap/tab-indent.ts`. Inside a list it still indents the list item first (tries `sinkListItem` itself rather than relying on extension registration order, since TipTap combines every extension's keyboard shortcuts in *reverse* registration order - see the comment in `tab-indent.ts`), falling back to the indent only when that's not applicable. The indent itself is four non-breaking spaces, not a literal tab or plain spaces - either of those at the start of a line is indented-code-block syntax in Markdown, so it would come back as a code block instead of indented text the next time the file is parsed.
 
@@ -97,6 +97,12 @@ A search box at the top of the Home screen (typing debounces 250ms, then searche
 
 Results are grouped by course/deck with a short snippet, capped at 50 total so a broad query against a large library doesn't return an unusably long list. Clicking one opens that deck and scrolls straight to the matching slide, the same way advancing the slide viewer does (`goToSlideSection`) - `handleOpenDeck` in `App.tsx` takes an optional target page for this, queued in a ref and consumed once the newly-opened deck's editor instance actually exists (it remounts fresh per deck, so the jump can't happen any earlier than that).
 
+## Review mode
+
+A "Review" button (top-left of the editor screen, next to Home and Hide/Show slides) opens a modal (`ReviewMode.tsx`) listing just the current deck's starred slides - deck-scoped, not library-wide like search, kept as its own slice the same way search started deck-scoped before growing to the whole library. `tiptap/navigate.ts`'s `listBookmarkedPages()` walks the open editor's live doc for `slideSection` nodes with `bookmarked: true` at the moment the button is clicked, so the list can never be stale from a star toggled earlier in the session.
+
+The modal shows one starred slide's image at a time with Prev/Next over just that subset (not every slide, unlike the main slide viewer) and a "Go to this slide" button that closes the modal and jumps the main view there via the same `goToSlideSection`/`handleNavigate` path a search result or the normal slide viewer uses. With no starred slides yet, it says so instead of showing an empty panel.
+
 ## Keyboard shortcuts
 
 The goal is to eventually drive the whole app without touching the mouse; shortcuts are added incrementally rather than all at once. The registry lives in `src/shared/keybindings.ts` (action id, label, default binding) so adding a new one doesn't require touching the config-loading or guide code.
@@ -116,7 +122,6 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 ## Later ideas
 
 - Audio recording with timestamps tied to notes, local transcription to fill gaps.
-- Review mode: flip through annotated or starred slides.
 - Re-matching notes to a revised deck.
 - Pen and touch input for handwriting on slides.
 - Mac and Linux builds.
@@ -129,7 +134,7 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 
 1. Editor typing fixes - Tab-as-indent and no longer pre-filling slide-by-slide text. **Done**, see "Rich text" above and "First slice" item 3.
 2. More keyboard shortcuts - extend `src/shared/keybindings.ts` beyond next/previous slide (snip, save, mode switch, ...). **Done**, except mode switch (not an existing action - see "Keyboard shortcuts" above).
-3. Review mode - a screen to flip through starred/bookmarked slides.
+3. Review mode - a screen to flip through starred/bookmarked slides. **Done**, scoped to the current deck - see "Review mode" above.
 4. Flow/UX improvements to existing screens - not yet scoped; needs specific pain points (Home screen, import flow, slide/notes navigation) before it can become a slice.
 5. Main-process crash safety - catch `uncaughtException`/`unhandledRejection` in main, log to a rotating file in `userData`, handle `render-process-gone` (attempt reload instead of a dead window).
 6. Crash-resistant autosave - a lightweight recovery snapshot alongside the debounced save, so a hard crash between debounce ticks loses at most a few keystrokes instead of relying solely on the close-time flush; detect and offer recovery on next launch if one exists.
@@ -139,4 +144,4 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 
 ## Open questions
 
-None outstanding for slice 1. Revisit later: re-matching notes to a revised deck, Mac/Linux support, audio/transcription and review mode (see "Later ideas").
+None outstanding for slice 1. Revisit later: re-matching notes to a revised deck, Mac/Linux support, audio/transcription, and library-wide review mode (currently deck-scoped - see "Review mode" above) (see "Later ideas").

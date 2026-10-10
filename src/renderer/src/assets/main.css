@@ -416,6 +416,31 @@ body {
   white-space: nowrap;
 }
 
+.review-mode-panel {
+  width: min(600px, 90vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-mode-image {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+}
+
+.review-mode-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-mode-empty {
+  text-align: center;
+  color: var(--color-text);
+}
+
 .hotkeys-guide-hint {
   font-size: 13px;
   color: var(--ev-c-text-2);
