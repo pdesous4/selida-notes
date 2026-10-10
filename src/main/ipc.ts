@@ -9,10 +9,12 @@ import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } fr
 import { exportDeck, exportCourse } from './export-writer'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import { searchLibrary } from './search'
+import { listLibraryBookmarks } from './library-review'
 import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
+import type { LibraryBookmark } from '../shared/review'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -94,6 +96,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     'library:search',
     (_event, libraryRoot: string, query: string): Promise<SearchResult[]> =>
       searchLibrary(libraryRoot, query)
+  )
+
+  ipcMain.handle(
+    'library:listBookmarks',
+    (_event, libraryRoot: string): Promise<LibraryBookmark[]> => listLibraryBookmarks(libraryRoot)
   )
 
   ipcMain.handle('notes:readFile', (_event, notesPath: string): Promise<string> =>

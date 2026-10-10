@@ -105,9 +105,17 @@ Results are grouped by course/deck with a short snippet, capped at 50 total so a
 
 ## Review mode
 
-A "Review" button (top-left of the editor screen, next to Home and Hide/Show slides) opens a modal (`ReviewMode.tsx`) listing just the current deck's starred slides - deck-scoped, not library-wide like search, kept as its own slice the same way search started deck-scoped before growing to the whole library. `tiptap/navigate.ts`'s `listBookmarkedPages()` walks the open editor's live doc for `slideSection` nodes with `bookmarked: true` at the moment the button is clicked, so the list can never be stale from a star toggled earlier in the session.
+A "Review" button (top-left of the editor screen, next to Home and Hide/Show slides) opens a modal (`ReviewMode.tsx`) listing just the current deck's starred slides. `tiptap/navigate.ts`'s `listBookmarkedPages()` walks the open editor's live doc for `slideSection` nodes with `bookmarked: true` at the moment the button is clicked, so the list can never be stale from a star toggled earlier in the session.
 
 The modal shows one starred slide's image at a time with Prev/Next over just that subset (not every slide, unlike the main slide viewer) and a "Go to this slide" button that closes the modal and jumps the main view there via the same `goToSlideSection`/`handleNavigate` path a search result or the normal slide viewer uses. With no starred slides yet, it says so instead of showing an empty panel.
+
+This deck-scoped mode was deliberately kept as its own slice first, the same way search started deck-scoped before growing to the whole library (see "Library-wide review" below for the part that actually grew it, once that became its own slice too).
+
+## Library-wide review
+
+A "Review starred slides" button on Home opens a second, library-wide modal (`LibraryReviewMode.tsx`) - every starred slide across every course and deck, not just the open one, the same way search already covers the whole library rather than one deck. `main/library-review.ts`'s `listLibraryBookmarks()` walks every course folder and parses every top-level `.md` file in it (the same walk `searchLibrary` already does, so a course's `exports/` subfolder is already invisible here too), collecting every slide with `bookmarked: true` along with which course and deck it came from.
+
+Each entry shows its `course / deck - Slide N` location, same as a search result does, since - unlike the deck-scoped modal - there's no single open deck to leave implicit. Since this scan never opens an editor instance for any of the decks it finds, the slide thumbnail's image path is rebuilt from the deck's own file name using the same naming convention `loadDeck` relies on (`shared/slide-asset-path.ts`), rather than being read off a `ViewerSlide` the editor already built. "Go to this slide" closes the modal and calls the same `handleOpenDeck` a search result or a course/deck row click on Home uses - it can open a _different_ deck entirely, not just move the cursor within the currently open one.
 
 ## Slide outline
 
@@ -197,7 +205,7 @@ Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among
 11. Slide outline/thumbnail strip - a way to jump straight to any slide (a thumbnail rail or a list) instead of only Prev/Next/Alt+Arrow one at a time. The main navigation friction once a deck gets long. **Done**, see "Slide outline" above.
 12. Light theme - the app is currently hardcoded dark (`assets/base.css`'s `:root` variables). **Done**, see "Theme" above.
 13. Export - merge a deck's (or a whole course's) notes into a single PDF or combined Markdown file, for printing or sharing a study guide. **Done** for Markdown, see "Export" above; PDF deliberately skipped (see there too).
-14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does.
+14. Library-wide Review mode - extend Review mode (currently scoped to the open deck - see "Review mode" above) to flip through starred slides across the whole library, the same way search already does. **Done**, see "Library-wide review" above.
 15. Audio recording with timestamps tied to notes, local transcription to fill gaps. (Promoted from "Later ideas.")
 16. Pen and touch input for handwriting on slides. (Promoted from "Later ideas.")
 17. Re-matching notes to a revised deck - a professor re-uploads updated slides; match slides by content (page numbers aren't stable - see "Risks and notes") rather than starting the deck's notes over, and decide how to merge with notes already written for the old version. The biggest lift of this group. (Promoted from "Later ideas"; also the one non-goal explicitly called out as "planned, not in the first slice" from the start - see "Non-goals for now.")

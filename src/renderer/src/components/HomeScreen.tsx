@@ -23,6 +23,7 @@ interface HomeScreenProps {
   // pre-fills and locks that course name on the import screen.
   onImportNewDeck: (courseName?: string) => void
   onExportCourse: (coursePath: string) => void
+  onOpenLibraryReview: () => void
 }
 
 type Modal =
@@ -38,7 +39,8 @@ export function HomeScreen({
   lastDeck,
   onOpenDeck,
   onImportNewDeck,
-  onExportCourse
+  onExportCourse,
+  onOpenLibraryReview
 }: HomeScreenProps): React.JSX.Element {
   const {
     courses,
@@ -153,6 +155,9 @@ export function HomeScreen({
         <>
           <button className="course-deck-list-import" onClick={() => onImportNewDeck()}>
             Import a new deck...
+          </button>
+          <button className="library-review-trigger" onClick={onOpenLibraryReview}>
+            Review starred slides
           </button>
           <CourseDeckList
             courses={courses}

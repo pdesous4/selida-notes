@@ -4,6 +4,7 @@ import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
+import type { LibraryBookmark } from '../shared/review'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
@@ -26,6 +27,8 @@ const api = {
     ipcRenderer.invoke('library:deleteDeck', notesPath),
   search: (libraryRoot: string, query: string): Promise<SearchResult[]> =>
     ipcRenderer.invoke('library:search', libraryRoot, query),
+  listLibraryBookmarks: (libraryRoot: string): Promise<LibraryBookmark[]> =>
+    ipcRenderer.invoke('library:listBookmarks', libraryRoot),
   pickPdfFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickPdfFile'),
   readFileBytes: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('import:readFileBytes', filePath),

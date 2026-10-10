@@ -549,9 +549,16 @@ body {
 /* <CourseDeckList>, used only by the full-page HomeScreen (there used to
    also be a popup switcher sharing this; dropped as redundant with Home). */
 
-.course-deck-list-import {
+.course-deck-list-import,
+.library-review-trigger {
   width: 100%;
   margin-bottom: 20px;
+}
+
+.library-review-location {
+  font-size: 13px;
+  color: var(--ev-c-text-2);
+  margin-bottom: 8px;
 }
 
 .course-deck-list-courses {

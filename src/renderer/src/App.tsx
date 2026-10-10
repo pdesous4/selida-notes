@@ -7,6 +7,7 @@ import { HotkeysGuide } from './components/HotkeysGuide'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
 import { SlideOutline } from './components/SlideOutline'
+import { LibraryReviewMode } from './components/LibraryReviewMode'
 import { RecoveryPrompt } from './components/RecoveryPrompt'
 import { Toast } from './components/Toast'
 import {
@@ -19,6 +20,7 @@ import { notesDocumentToEditorContent, editorContentToNotesDocument } from './li
 import { joinPath, withoutExtension, baseName } from './lib/join-path'
 import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
+import type { LibraryBookmark } from '../../shared/review'
 import {
   resolveKeybindings,
   matchesBinding,
@@ -143,6 +145,10 @@ function App(): React.JSX.Element {
   // is the snapshot of bookmarked pages taken at the moment it was opened.
   const [reviewPages, setReviewPages] = useState<number[] | null>(null)
   const [outlineOpen, setOutlineOpen] = useState(false)
+  // null means the library-wide review modal is closed; an array (possibly
+  // empty) is the snapshot of bookmarks across every course/deck taken at
+  // the moment it was opened - same null-vs-array convention as reviewPages.
+  const [libraryBookmarks, setLibraryBookmarks] = useState<LibraryBookmark[] | null>(null)
   // Set whenever a just-loaded deck has a leftover recovery snapshot -
   // null means there's nothing to prompt about.
   const [pendingRecovery, setPendingRecovery] = useState<{
@@ -414,6 +420,25 @@ function App(): React.JSX.Element {
     handleNavigate(page)
   }
 
+  async function handleOpenLibraryReview(libraryRoot: string): Promise<void> {
+    try {
+      setLibraryBookmarks(await window.api.listLibraryBookmarks(libraryRoot))
+    } catch (error) {
+      showToast(
+        `Couldn't load starred slides: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+
+  function handleOpenSlideFromLibraryReview(
+    coursePath: string,
+    notesPath: string,
+    page: number
+  ): void {
+    setLibraryBookmarks(null)
+    handleOpenDeck(coursePath, notesPath, page)
+  }
+
   async function handleExportCourse(coursePath: string): Promise<void> {
     // If the currently open deck belongs to this course, flush it first so
     // the export reflects whatever's currently typed there too.
@@ -662,7 +687,15 @@ function App(): React.JSX.Element {
           onOpenDeck={handleOpenDeck}
           onImportNewDeck={handleShowImport}
           onExportCourse={handleExportCourse}
+          onOpenLibraryReview={() => handleOpenLibraryReview(screen.libraryRoot)}
         />
+        {libraryBookmarks !== null && (
+          <LibraryReviewMode
+            bookmarks={libraryBookmarks}
+            onClose={() => setLibraryBookmarks(null)}
+            onOpenSlide={handleOpenSlideFromLibraryReview}
+          />
+        )}
         {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
       </>
     )
