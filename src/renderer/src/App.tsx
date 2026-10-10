@@ -7,6 +7,7 @@ import { HotkeysGuide } from './components/HotkeysGuide'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
 import { RecoveryPrompt } from './components/RecoveryPrompt'
+import { Toast } from './components/Toast'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
@@ -147,6 +148,9 @@ function App(): React.JSX.Element {
     notesPath: string
     markdown: string
   } | null>(null)
+  // A failed IPC call (save, snip, open deck) that would otherwise fail
+  // silently into the console - null means nothing to show.
+  const [toast, setToast] = useState<string | null>(null)
   const [keybindings, setKeybindings] = useState<ResolvedKeybindings>(() => resolveKeybindings({}))
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
@@ -185,6 +189,13 @@ function App(): React.JSX.Element {
   // without re-reading anything from disk (already-typed notes are only
   // ever in memory until the next autosave/flush).
   const previousScreenRef = useRef<Screen | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const showToast = useCallback((message: string): void => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToast(message)
+    toastTimerRef.current = setTimeout(() => setToast(null), 6000)
+  }, [])
 
   useEffect(() => {
     async function init(): Promise<void> {
@@ -242,11 +253,20 @@ function App(): React.JSX.Element {
     if (!editor || !info) return
 
     const doc = editorContentToNotesDocument(editor, info.course, info.deck, info.mode)
-    await window.api.writeNotesFile(info.notesPath, serializeNotesDocument(doc))
-    // The real file is now at least as fresh as anything the recovery
-    // snapshot could hold, so there's nothing left for it to recover.
-    await window.api.clearRecoverySnapshot(info.notesPath)
-  }, [])
+    try {
+      await window.api.writeNotesFile(info.notesPath, serializeNotesDocument(doc))
+      // The real file is now at least as fresh as anything the recovery
+      // snapshot could hold, so there's nothing left for it to recover.
+      // Only cleared on a successful write above - if that failed, the
+      // snapshot is still the newest copy of this deck's notes that
+      // exists anywhere, and clearing it here would throw that away too.
+      await window.api.clearRecoverySnapshot(info.notesPath)
+    } catch (error) {
+      showToast(
+        `Couldn't save your notes: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }, [showToast])
 
   const scheduleSave = useCallback((): void => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
@@ -454,7 +474,16 @@ function App(): React.JSX.Element {
 
     const deckBaseName = sanitizeFileNamePart(withoutExtension(screen.deck))
     const fileName = `${deckBaseName}-snip-${currentPage}-${Date.now()}.png`
-    const relativePath = await window.api.saveSnipImage(screen.coursePath, fileName, png)
+
+    let relativePath: string
+    try {
+      relativePath = await window.api.saveSnipImage(screen.coursePath, fileName, png)
+    } catch (error) {
+      showToast(
+        `Couldn't save the snipped image: ${error instanceof Error ? error.message : String(error)}`
+      )
+      return
+    }
 
     goToSlideSection(editor, currentPage)
     editor
@@ -481,7 +510,15 @@ function App(): React.JSX.Element {
   ): Promise<void> {
     if (screen.kind === 'editor') await flushNow()
 
-    const editorScreen = await loadDeck(coursePath, notesPath)
+    let editorScreen: EditorScreen
+    try {
+      editorScreen = await loadDeck(coursePath, notesPath)
+    } catch (error) {
+      showToast(
+        `Couldn't open that deck: ${error instanceof Error ? error.message : String(error)}`
+      )
+      return
+    }
     deckInfoRef.current = deckInfoFrom(editorScreen)
 
     // No explicit target (a search result, say) - fall back to wherever you
@@ -559,13 +596,16 @@ function App(): React.JSX.Element {
 
   if (screen.kind === 'home') {
     return (
-      <HomeScreen
-        libraryRoot={screen.libraryRoot}
-        lastCourse={lastOpenDeck?.course ?? ''}
-        lastDeck={lastOpenDeck?.deck ?? ''}
-        onOpenDeck={handleOpenDeck}
-        onImportNewDeck={handleShowImport}
-      />
+      <>
+        <HomeScreen
+          libraryRoot={screen.libraryRoot}
+          lastCourse={lastOpenDeck?.course ?? ''}
+          lastDeck={lastOpenDeck?.deck ?? ''}
+          onOpenDeck={handleOpenDeck}
+          onImportNewDeck={handleShowImport}
+        />
+        {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      </>
     )
   }
 
@@ -649,6 +689,7 @@ function App(): React.JSX.Element {
       {pendingRecovery && pendingRecovery.notesPath === screen.notesPath && (
         <RecoveryPrompt onDiscard={handleDiscardRecovery} onRestore={handleRestoreRecovery} />
       )}
+      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
       <SlideViewer
         slides={screen.slides}
         currentPage={currentPage}
