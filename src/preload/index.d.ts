@@ -1,9 +1,10 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
-import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import type { ImportDeckRequest, ImportDeckResult, ExtractedSlide } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
+import type { ApplyDeckUpdateResult } from '../shared/update-types'
 
 interface SelidaAPI {
   getLibraryRoot: () => Promise<string | null>
@@ -29,6 +30,11 @@ interface SelidaAPI {
   clearRecoverySnapshot: (notesPath: string) => Promise<void>
   exportDeck: (notesPath: string) => Promise<string>
   exportCourse: (coursePath: string) => Promise<string>
+  applyDeckUpdate: (
+    notesPath: string,
+    pdfPath: string,
+    newSlides: ExtractedSlide[]
+  ) => Promise<ApplyDeckUpdateResult>
   onFlushRequest: (callback: () => void) => () => void
   notifyFlushed: () => void
   getKeybindingOverrides: () => Promise<KeybindingOverrides>

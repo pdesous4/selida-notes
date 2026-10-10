@@ -7,10 +7,12 @@ import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-wr
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
+import { applyDeckUpdate } from './update-writer'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import { searchLibrary } from './search'
 import { listLibraryBookmarks } from './library-review'
-import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import type { ImportDeckRequest, ImportDeckResult, ExtractedSlide } from '../shared/import-types'
+import type { ApplyDeckUpdateResult } from '../shared/update-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
@@ -135,6 +137,16 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('export:course', (_event, coursePath: string): Promise<string> =>
     exportCourse(coursePath)
+  )
+
+  ipcMain.handle(
+    'deck:applyUpdate',
+    (
+      _event,
+      notesPath: string,
+      pdfPath: string,
+      newSlides: ExtractedSlide[]
+    ): Promise<ApplyDeckUpdateResult> => applyDeckUpdate(notesPath, pdfPath, newSlides)
   )
 
   ipcMain.handle('keybindings:getOverrides', (): Promise<KeybindingOverrides> =>

@@ -1,10 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { ImportDeckRequest, ImportDeckResult } from '../shared/import-types'
+import type { ImportDeckRequest, ImportDeckResult, ExtractedSlide } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
+import type { ApplyDeckUpdateResult } from '../shared/update-types'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
@@ -49,6 +50,12 @@ const api = {
   exportDeck: (notesPath: string): Promise<string> => ipcRenderer.invoke('export:deck', notesPath),
   exportCourse: (coursePath: string): Promise<string> =>
     ipcRenderer.invoke('export:course', coursePath),
+  applyDeckUpdate: (
+    notesPath: string,
+    pdfPath: string,
+    newSlides: ExtractedSlide[]
+  ): Promise<ApplyDeckUpdateResult> =>
+    ipcRenderer.invoke('deck:applyUpdate', notesPath, pdfPath, newSlides),
   onFlushRequest: (callback: () => void): (() => void) => {
     const listener = (): void => callback()
     ipcRenderer.on('app:flush-before-close', listener)

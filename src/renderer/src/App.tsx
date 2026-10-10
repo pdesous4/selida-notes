@@ -9,6 +9,7 @@ import { ReviewMode } from './components/ReviewMode'
 import { SlideOutline } from './components/SlideOutline'
 import { LibraryReviewMode } from './components/LibraryReviewMode'
 import { RecoveryPrompt } from './components/RecoveryPrompt'
+import { UpdateDeckConfirm } from './components/UpdateDeckConfirm'
 import { Toast } from './components/Toast'
 import {
   goToSlideSection,
@@ -21,6 +22,7 @@ import { joinPath, withoutExtension, baseName } from './lib/join-path'
 import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
 import type { LibraryBookmark } from '../../shared/review'
+import type { ExtractedSlide } from '../../shared/import-types'
 import {
   resolveKeybindings,
   matchesBinding,
@@ -30,6 +32,7 @@ import {
   parseNotesDocument,
   serializeNotesDocument,
   sanitizeFileNamePart,
+  planDeckUpdate,
   type CaptureMode
 } from '../../notes-format'
 import type { NoteImageAttrs } from './tiptap/note-image'
@@ -68,6 +71,14 @@ interface EditorScreen {
   // the last session ended before a real save ever caught up to it (an
   // ordinary close always clears it - see saveNow below).
   recoveryMarkdown: string | null
+  // Unique per call to loadDeck, including two calls for the same
+  // notesPath (reopening a deck whose content changed on disk without the
+  // student ever navigating away - see handleConfirmUpdate). NotesEditor
+  // is keyed on this alongside notesPath so that case still forces a real
+  // remount; keying on notesPath alone wouldn't, since TipTap only reads
+  // initialContent once per mount and would otherwise keep showing
+  // whatever was open before the reload.
+  loadId: number
 }
 
 interface DeckInfo {
@@ -101,7 +112,10 @@ type ImportStatus =
   | { kind: 'writing' }
   | { kind: 'error'; message: string }
 
+let nextLoadId = 0
+
 async function loadDeck(coursePath: string, notesPath: string): Promise<EditorScreen> {
+  const loadId = nextLoadId++
   const markdown = await window.api.readNotesFile(notesPath)
   const doc = parseNotesDocument(markdown)
   const deckBaseName = sanitizeFileNamePart(withoutExtension(doc.deck))
@@ -124,7 +138,8 @@ async function loadDeck(coursePath: string, notesPath: string): Promise<EditorSc
         joinPath(coursePath, `assets/${slideAssetFileName(deckBaseName, slide.page)}`)
       )
     })),
-    recoveryMarkdown
+    recoveryMarkdown,
+    loadId
   }
 }
 
@@ -149,6 +164,17 @@ function App(): React.JSX.Element {
   // empty) is the snapshot of bookmarks across every course/deck taken at
   // the moment it was opened - same null-vs-array convention as reviewPages.
   const [libraryBookmarks, setLibraryBookmarks] = useState<LibraryBookmark[] | null>(null)
+  // null means no update is pending confirmation - set once a revised PDF
+  // has been picked and matched against the current deck (planDeckUpdate),
+  // before anything on disk actually changes.
+  const [pendingUpdate, setPendingUpdate] = useState<{
+    pdfPath: string
+    newSlides: ExtractedSlide[]
+    matchedCount: number
+    newSlideCount: number
+    unmatchedOldCount: number
+    error: string | null
+  } | null>(null)
   // Set whenever a just-loaded deck has a leftover recovery snapshot -
   // null means there's nothing to prompt about.
   const [pendingRecovery, setPendingRecovery] = useState<{
@@ -468,6 +494,85 @@ function App(): React.JSX.Element {
     }
   }
 
+  // Picks a revised PDF, renders it the same way import does, and matches
+  // it against the deck as it is right now (see notes-format/
+  // update-deck.ts) - purely in memory, nothing on disk changes yet. The
+  // match counts go to UpdateDeckConfirm for the student to actually
+  // decide on.
+  async function handleUpdateDeck(): Promise<void> {
+    if (screen.kind !== 'editor') return
+    const editor = editorRef.current
+    if (!editor) return
+
+    const pdfPath = await window.api.pickPdfFile()
+    if (!pdfPath) return
+
+    let newSlides: ExtractedSlide[]
+    try {
+      const pdfBytes = await window.api.readFileBytes(pdfPath)
+      newSlides = await renderPdfSlides(pdfBytes)
+    } catch (error) {
+      showToast(
+        `Couldn't read the revised deck: ${error instanceof Error ? error.message : String(error)}`
+      )
+      return
+    }
+
+    // The plan needs the deck exactly as it stands right now, including
+    // anything typed since the last autosave tick.
+    await flushNow()
+    const currentDoc = editorContentToNotesDocument(editor, screen.course, screen.deck, screen.mode)
+    const plan = planDeckUpdate(
+      currentDoc,
+      newSlides.map((slide) => ({ page: slide.page, extractedText: slide.extractedText }))
+    )
+
+    setPendingUpdate({
+      pdfPath,
+      newSlides,
+      matchedCount: plan.slides.filter((slide) => slide.matched).length,
+      newSlideCount: plan.slides.filter((slide) => !slide.matched).length,
+      unmatchedOldCount: plan.unmatchedOldNotes.length,
+      error: null
+    })
+  }
+
+  function handleCancelUpdate(): void {
+    setPendingUpdate(null)
+  }
+
+  async function handleConfirmUpdate(): Promise<void> {
+    if (!pendingUpdate || screen.kind !== 'editor') return
+    try {
+      const result = await window.api.applyDeckUpdate(
+        screen.notesPath,
+        pendingUpdate.pdfPath,
+        pendingUpdate.newSlides
+      )
+      setPendingUpdate(null)
+      showToast(
+        `Updated: ${result.matchedCount} slide(s) matched, ${result.newSlideCount} new` +
+          (result.unmatchedOldCount > 0
+            ? `, ${result.unmatchedOldCount} old slide(s)' notes kept in a new section`
+            : '')
+      )
+      // handleOpenDeck flushes whatever's currently open before switching -
+      // normally what you want, but here the live editor still holds the
+      // pre-update content and "the deck we're switching to" is the exact
+      // same notesPath applyDeckUpdate just wrote, so that flush would
+      // immediately overwrite the update with stale content. Clearing the
+      // ref first makes that flush a no-op (saveNow bails without a live
+      // info/editor pair); a fresh one is set as soon as the reload mounts.
+      deckInfoRef.current = null
+      await handleOpenDeck(result.coursePath, result.notesPath)
+    } catch (error) {
+      setPendingUpdate({
+        ...pendingUpdate,
+        error: error instanceof Error ? error.message : String(error)
+      })
+    }
+  }
+
   function handleDiscardRecovery(): void {
     if (!pendingRecovery) return
     window.api.clearRecoverySnapshot(pendingRecovery.notesPath)
@@ -601,6 +706,15 @@ function App(): React.JSX.Element {
       )
       return
     }
+    // The new NotesEditor doesn't mount (and reassign editorRef itself)
+    // until this render commits, which can be a while for a deck this size
+    // - a flush that lands in between (the 1.5s autosave tick, or the
+    // flush-before-close the main process asks for on quit) must not pair
+    // this fresh notesPath with the *old* editor's still-live content, or
+    // it serializes the deck being left behind right over the one being
+    // opened. Clearing editorRef here makes saveNow's guard skip that
+    // flush entirely until the new editor claims the ref for real.
+    editorRef.current = null
     deckInfoRef.current = deckInfoFrom(editorScreen)
 
     // No explicit target (a search result, say) - fall back to wherever you
@@ -775,6 +889,9 @@ function App(): React.JSX.Element {
         <button className="export-deck-trigger" onClick={handleExportDeck}>
           Export
         </button>
+        <button className="update-deck-trigger" onClick={handleUpdateDeck}>
+          Update deck
+        </button>
       </div>
       {reviewPages !== null && (
         <ReviewMode
@@ -794,6 +911,17 @@ function App(): React.JSX.Element {
       )}
       {pendingRecovery && pendingRecovery.notesPath === screen.notesPath && (
         <RecoveryPrompt onDiscard={handleDiscardRecovery} onRestore={handleRestoreRecovery} />
+      )}
+      {pendingUpdate && (
+        <UpdateDeckConfirm
+          totalNewSlides={pendingUpdate.matchedCount + pendingUpdate.newSlideCount}
+          matchedCount={pendingUpdate.matchedCount}
+          newSlideCount={pendingUpdate.newSlideCount}
+          unmatchedOldCount={pendingUpdate.unmatchedOldCount}
+          error={pendingUpdate.error}
+          onCancel={handleCancelUpdate}
+          onConfirm={handleConfirmUpdate}
+        />
       )}
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
       <SlideViewer
@@ -827,8 +955,12 @@ function App(): React.JSX.Element {
         // across the switch - TipTap's useEditor only
         // honors `initialContent` at mount, so the editor would silently
         // keep showing the previous deck's content. Keying on notesPath
-        // forces a real remount whenever the open deck changes.
-        key={screen.notesPath}
+        // forces a real remount whenever the open deck changes, and on
+        // loadId too so reopening the *same* notesPath after its content
+        // changed on disk out from under the live editor (a revised-deck
+        // update, see handleConfirmUpdate) also gets a real remount rather
+        // than silently keeping the stale document.
+        key={`${screen.notesPath}:${screen.loadId}`}
         initialContent={screen.content}
         onReady={(editor) => {
           editorRef.current = editor

@@ -5,3 +5,11 @@ export { serializeNotesDocument } from './serialize'
 export { parseNotesDocument } from './parse'
 export { searchSlides, type SlideMatch } from './search'
 export { exportDeckToMarkdown, exportCourseToMarkdown } from './export-markdown'
+export {
+  planDeckUpdate,
+  appendUnmatchedNotesSlide,
+  type RevisedSlideInput,
+  type MatchedSlide,
+  type UnmatchedOldNotes,
+  type DeckUpdatePlan
+} from './update-deck'
