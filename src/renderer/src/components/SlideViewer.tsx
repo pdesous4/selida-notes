@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { matchesBinding, type ResolvedKeybindings } from '../../shared/keybindings'
+import { matchesBinding, type ResolvedKeybindings } from '../../../shared/keybindings'
 
 export interface ViewerSlide {
   page: number

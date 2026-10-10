@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Editor, JSONContent } from '@tiptap/core'
-import { renderPdfSlides } from './pdf-import'
-import { NotesEditor } from './NotesEditor'
-import { SlideViewer, type ViewerSlide } from './SlideViewer'
-import { HotkeysGuide } from './HotkeysGuide'
-import { HomeScreen } from './HomeScreen'
-import { ReviewMode } from './ReviewMode'
+import { renderPdfSlides } from './lib/pdf-import'
+import { NotesEditor } from './components/NotesEditor'
+import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
+import { HotkeysGuide } from './components/HotkeysGuide'
+import { HomeScreen } from './components/HomeScreen'
+import { ReviewMode } from './components/ReviewMode'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
   toggleBookmark,
   listBookmarkedPages
 } from './tiptap/navigate'
-import { notesDocumentToEditorContent, editorContentToNotesDocument } from './notes-doc-bridge'
-import { joinPath, withoutExtension, baseName } from './join-path'
+import { notesDocumentToEditorContent, editorContentToNotesDocument } from './lib/notes-doc-bridge'
+import { joinPath, withoutExtension, baseName } from './lib/join-path'
 import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
 import {

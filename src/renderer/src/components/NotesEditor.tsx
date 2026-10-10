@@ -3,8 +3,8 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import type { JSONContent, Editor } from '@tiptap/core'
 import 'katex/dist/katex.min.css'
-import { createNoteExtensions } from './tiptap/extensions'
-import { currentSlideSectionPage, toggleBookmark } from './tiptap/navigate'
+import { createNoteExtensions } from '../tiptap/extensions'
+import { currentSlideSectionPage, toggleBookmark } from '../tiptap/navigate'
 import { MathPrompt } from './MathPrompt'
 
 interface NotesEditorProps {

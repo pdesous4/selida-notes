@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import type { SuggestionKeyDownProps, SuggestionProps } from '@tiptap/suggestion'
-import type { SlashCommandItem } from './tiptap/slash-command'
+import type { SlashCommandItem } from '../tiptap/slash-command'
 
 export interface SlashCommandMenuRef {
   onKeyDown: (props: SuggestionKeyDownProps) => boolean

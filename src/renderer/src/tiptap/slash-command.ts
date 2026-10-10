@@ -1,7 +1,7 @@
 import { Extension, type Editor, type Range } from '@tiptap/core'
 import Suggestion from '@tiptap/suggestion'
 import { ReactRenderer } from '@tiptap/react'
-import { SlashCommandMenu, type SlashCommandMenuRef } from '../SlashCommandMenu'
+import { SlashCommandMenu, type SlashCommandMenuRef } from '../components/SlashCommandMenu'
 
 export interface SlashCommandItem {
   title: string

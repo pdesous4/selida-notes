@@ -1,4 +1,4 @@
-import type { SearchResult } from '../../shared/search'
+import type { SearchResult } from '../../../shared/search'
 
 interface SearchResultsProps {
   results: SearchResult[]

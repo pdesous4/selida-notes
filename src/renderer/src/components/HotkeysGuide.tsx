@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { KEYBINDING_ACTIONS, type ResolvedKeybindings } from '../../shared/keybindings'
+import { KEYBINDING_ACTIONS, type ResolvedKeybindings } from '../../../shared/keybindings'
 
 interface HotkeysGuideProps {
   keybindings: ResolvedKeybindings

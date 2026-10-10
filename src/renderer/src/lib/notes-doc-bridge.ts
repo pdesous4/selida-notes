@@ -1,10 +1,10 @@
 import { Editor, type JSONContent } from '@tiptap/core'
-import type { NotesDocument, SlideNote } from '../../notes-format'
-import { toAssetUrl } from '../../shared/asset-url'
+import type { NotesDocument, SlideNote } from '../../../notes-format'
+import { toAssetUrl } from '../../../shared/asset-url'
 import { joinPath } from './join-path'
-import { createNoteExtensions } from './tiptap/extensions'
-import type { SlideSectionAttrs } from './tiptap/slide-section'
-import type { NoteImageAttrs } from './tiptap/note-image'
+import { createNoteExtensions } from '../tiptap/extensions'
+import type { SlideSectionAttrs } from '../tiptap/slide-section'
+import type { NoteImageAttrs } from '../tiptap/note-image'
 
 // A detached (unmounted) editor used purely to convert between Markdown
 // text and TipTap's JSON doc shape for one slide's free-form notes - never

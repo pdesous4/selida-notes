@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import type { DeckSummary } from '../../shared/deck'
-import type { SearchResult } from '../../shared/search'
+import type { DeckSummary } from '../../../shared/deck'
+import type { SearchResult } from '../../../shared/search'
 import { CourseDeckList } from './CourseDeckList'
 import { SearchResults } from './SearchResults'
-import { useCourseBrowser } from './use-course-browser'
+import { useCourseBrowser } from '../hooks/use-course-browser'
 import { RenamePrompt } from './RenamePrompt'
 import { ConfirmDeletePrompt } from './ConfirmDeletePrompt'
-import { joinPath, baseName } from './join-path'
+import { joinPath, baseName } from '../lib/join-path'
 
 const SEARCH_DEBOUNCE_MS = 250
 

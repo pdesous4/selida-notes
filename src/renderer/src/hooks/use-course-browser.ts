@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { DeckSummary } from '../../shared/deck'
-import { joinPath } from './join-path'
+import type { DeckSummary } from '../../../shared/deck'
+import { joinPath } from '../lib/join-path'
 
 export interface CourseBrowser {
   courses: string[] | null

@@ -1,4 +1,4 @@
-import type { DeckSummary } from '../../shared/deck'
+import type { DeckSummary } from '../../../shared/deck'
 
 interface CourseDeckListProps {
   courses: string[] | null
