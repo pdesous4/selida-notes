@@ -81,6 +81,8 @@ While building this, found and fixed a real data-loss bug: selecting already-typ
 
 A "Home" button (top-left of the editor screen) flushes the open deck and leaves the editor screen entirely for a full-page `HomeScreen` (`src/renderer/src/HomeScreen.tsx`) listing every course in the library, expandable to the decks already imported into it - click one to open it, or "Import a new deck..." to reuse the ordinary import screen (a "Cancel" button appears there when reached this way, returning to Home without re-reading anything from disk). The app still auto-opens your last deck on launch, same as always - Home is just a way to get to a browse-everything view at any time, not a replacement for that. (An earlier version also had a smaller popup panel for the same purpose, reachable without leaving the editor; dropped as redundant once Home existed - one destination for "switch or import" is easier to reason about than two.)
 
+Reopening a deck - whether that's the app auto-opening your last one on launch, or opening one from Home without restarting - returns to the slide you were last on, not always slide 1. The current slide is part of the same "last opened deck" record already used to reopen on launch (`shared/deck.ts`'s `LastOpenedDeck.page`, written by `main/config.ts`), refreshed by `App.tsx`'s `flushNow` every time you're about to leave a deck (closing the app, going Home, switching decks, starting an import) - the same moments that already flush unsaved notes, so remembering position piggybacks on an existing "about to leave" signal rather than needing its own. Not hardened against a true process crash between those moments (same caveat as autosave - see "Risks and notes"): a crash mid-session can lose the position update from whatever you did since the last flush, even though your notes themselves are protected by the separate autosave debounce.
+
 Each course and deck row in `CourseDeckList.tsx` also has Rename and Delete actions:
 
 - **Rename** opens a small text-input modal (`RenamePrompt.tsx`) and calls `library:renameCourse`/`library:renameDeck` (`src/main/library-writer.ts`). Renaming a course moves its whole folder in one `fs.rename`. Renaming a deck only moves its `.md` file - slide images and the archival PDF copy stay under their original name, since asset paths are resolved from the notes file's own `deck:` front matter (see `loadDeck` in `App.tsx`), never from the `.md` file's current name, so nothing else needs to change on disk for a rename to be complete and correct.
@@ -135,12 +137,16 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 1. Editor typing fixes - Tab-as-indent and no longer pre-filling slide-by-slide text. **Done**, see "Rich text" above and "First slice" item 3.
 2. More keyboard shortcuts - extend `src/shared/keybindings.ts` beyond next/previous slide (snip, save, mode switch, ...). **Done**, except mode switch (not an existing action - see "Keyboard shortcuts" above).
 3. Review mode - a screen to flip through starred/bookmarked slides. **Done**, scoped to the current deck - see "Review mode" above.
-4. Flow/UX improvements to existing screens - not yet scoped; needs specific pain points (Home screen, import flow, slide/notes navigation) before it can become a slice.
-5. Main-process crash safety - catch `uncaughtException`/`unhandledRejection` in main, log to a rotating file in `userData`, handle `render-process-gone` (attempt reload instead of a dead window).
-6. Crash-resistant autosave - a lightweight recovery snapshot alongside the debounced save, so a hard crash between debounce ticks loses at most a few keystrokes instead of relying solely on the close-time flush; detect and offer recovery on next launch if one exists.
-7. Renderer error boundary + surfaced IPC errors - a React error boundary around the editor screen with a safe fallback (never a blank white window), plus a toast/banner for failed import/rename/delete/save instead of silent console errors.
-8. Empty/loading states - explicit empty states for "no courses yet," "no decks in this course," and "no search results."
-9. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`), ARIA labels on icon-only buttons, keyboard-operability audit.
+4. Flow/UX improvements to existing screens - scoped on 2026-10-09 into the three items below, from specific feedback after using the app:
+   - Remember position in a deck. **Done**, see "Switching courses and decks" above.
+   - Add a new deck to an existing course without retyping its exact name on the import screen.
+   - Home screen visual redesign - course/deck rows and the Rename/Delete buttons currently have no visual hierarchy (every row is the same flat gray box).
+5. Reorganize `src/renderer/src`'s file layout (agreed 2026-10-09) - group its ~18 flat files into subfolders for easier navigation, no behavior change. Deliberately last among the feature/flow items so it doesn't conflict with files the other slices above are actively touching.
+6. Main-process crash safety - catch `uncaughtException`/`unhandledRejection` in main, log to a rotating file in `userData`, handle `render-process-gone` (attempt reload instead of a dead window).
+7. Crash-resistant autosave - a lightweight recovery snapshot alongside the debounced save, so a hard crash between debounce ticks loses at most a few keystrokes instead of relying solely on the close-time flush; detect and offer recovery on next launch if one exists.
+8. Renderer error boundary + surfaced IPC errors - a React error boundary around the editor screen with a safe fallback (never a blank white window), plus a toast/banner for failed import/rename/delete/save instead of silent console errors.
+9. Empty/loading states - explicit empty states for "no courses yet," "no decks in this course," and "no search results."
+10. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`), ARIA labels on icon-only buttons, keyboard-operability audit.
 
 ## Open questions
 

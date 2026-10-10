@@ -45,7 +45,8 @@ export async function renameCourse(coursePath: string, newName: string): Promise
   if (last?.coursePath === coursePath) {
     await setLastOpenedDeck({
       coursePath: newCoursePath,
-      notesPath: join(newCoursePath, basename(last.notesPath))
+      notesPath: join(newCoursePath, basename(last.notesPath)),
+      page: last.page
     })
   }
 
@@ -78,7 +79,11 @@ export async function renameDeck(notesPath: string, newName: string): Promise<st
 
   const last = await getLastOpenedDeck()
   if (last?.notesPath === notesPath) {
-    await setLastOpenedDeck({ coursePath: last.coursePath, notesPath: newNotesPath })
+    await setLastOpenedDeck({
+      coursePath: last.coursePath,
+      notesPath: newNotesPath,
+      page: last.page
+    })
   }
 
   return newNotesPath

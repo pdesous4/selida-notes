@@ -62,6 +62,7 @@ interface EditorScreen {
 }
 
 interface DeckInfo {
+  coursePath: string
   notesPath: string
   course: string
   deck: string
@@ -70,6 +71,7 @@ interface DeckInfo {
 
 function deckInfoFrom(screen: EditorScreen): DeckInfo {
   return {
+    coursePath: screen.coursePath,
     notesPath: screen.notesPath,
     course: screen.course,
     deck: screen.deck,
@@ -151,6 +153,13 @@ function App(): React.JSX.Element {
   useEffect(() => {
     slideViewerWidthRef.current = slideViewerWidth
   }, [slideViewerWidth])
+  // Mirrors currentPage so flushNow (not recreated on every page change -
+  // see its own comment) can persist the page you're actually on right now,
+  // without needing currentPage as a dependency.
+  const currentPageRef = useRef(currentPage)
+  useEffect(() => {
+    currentPageRef.current = currentPage
+  }, [currentPage])
   // Set right before leaving an open deck or the Home screen to show the
   // import screen, so Cancel can put the student back where they were
   // without re-reading anything from disk (already-typed notes are only
@@ -171,7 +180,9 @@ function App(): React.JSX.Element {
         try {
           const editorScreen = await loadDeck(last.coursePath, last.notesPath)
           deckInfoRef.current = deckInfoFrom(editorScreen)
-          setCurrentPage(editorScreen.slides[0]?.page ?? 1)
+          const resolvedPage = last.page ?? editorScreen.slides[0]?.page ?? 1
+          pendingJumpPageRef.current = resolvedPage
+          setCurrentPage(resolvedPage)
           setScreen(editorScreen)
           return
         } catch {
@@ -217,9 +228,22 @@ function App(): React.JSX.Element {
   // Cancels any pending debounced autosave before flushing, so a stale
   // timer can't fire later with refs that have since moved on to a
   // different deck's editor/info (see close-flush and deck-switching).
+  // Also persists the page you're currently on, since every caller of this
+  // is a moment you're about to leave the deck (closing, going Home,
+  // switching decks, starting an import) - exactly when the remembered
+  // position needs to be fresh for next time.
   const flushNow = useCallback(async (): Promise<void> => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     await saveNow()
+
+    const info = deckInfoRef.current
+    if (info) {
+      await window.api.setLastOpenedDeck({
+        coursePath: info.coursePath,
+        notesPath: info.notesPath,
+        page: currentPageRef.current
+      })
+    }
   }, [saveNow])
 
   useEffect(() => {
@@ -383,9 +407,19 @@ function App(): React.JSX.Element {
 
     const editorScreen = await loadDeck(coursePath, notesPath)
     deckInfoRef.current = deckInfoFrom(editorScreen)
-    await window.api.setLastOpenedDeck({ coursePath, notesPath })
-    pendingJumpPageRef.current = targetPage ?? null
-    setCurrentPage(targetPage ?? editorScreen.slides[0]?.page ?? 1)
+
+    // No explicit target (a search result, say) - fall back to wherever you
+    // left off in this particular deck last time, not always slide 1.
+    let resolvedPage = targetPage
+    if (resolvedPage === undefined) {
+      const last = await window.api.getLastOpenedDeck()
+      if (last?.notesPath === notesPath) resolvedPage = last.page
+    }
+    resolvedPage ??= editorScreen.slides[0]?.page ?? 1
+
+    await window.api.setLastOpenedDeck({ coursePath, notesPath, page: resolvedPage })
+    pendingJumpPageRef.current = resolvedPage
+    setCurrentPage(resolvedPage)
     previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(editorScreen)
