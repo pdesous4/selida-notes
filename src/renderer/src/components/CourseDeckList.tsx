@@ -113,6 +113,14 @@ export function CourseDeckList({
             </div>
             {expandedCourse === courseName && (
               <ul className="course-deck-list-decks">
+                {/* Not yet fetched (undefined) is a distinct state from
+                    fetched-and-empty ([]) below - without telling them
+                    apart, expanding a course would flash "No decks in this
+                    course yet" for a moment even when it has some, every
+                    time, until the fetch actually resolves. */}
+                {decksByCourse[courseName] === undefined && (
+                  <li className="course-deck-list-empty">Loading...</li>
+                )}
                 {(decksByCourse[courseName] ?? []).map((deck) => (
                   <li key={deck.notesPath}>
                     <div className="course-deck-list-row course-deck-list-row-deck">

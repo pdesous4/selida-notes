@@ -580,6 +580,7 @@ function App(): React.JSX.Element {
     return (
       <div className="app-placeholder">
         <h1>Selida Notes</h1>
+        <p>Loading...</p>
       </div>
     )
   }
