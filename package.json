@@ -4,6 +4,15 @@
   "description": "Turns a PDF slide deck into a Notion-style notes page for taking notes during lectures.",
   "main": "./out/main/index.js",
   "license": "MIT",
+  "author": "Patrick De Sousa",
+  "homepage": "https://github.com/pdesous4/selida-notes#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdesous4/selida-notes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pdesous4/selida-notes/issues"
+  },
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

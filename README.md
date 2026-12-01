@@ -1,27 +1,77 @@
 # Selida Notes
 
-Windows desktop app that turns a PDF slide deck into a Notion-style notes page for taking notes during lectures. See `docs/spec.md` for the goals and design decisions, and `CLAUDE.md` for the working agreement.
+[![CI](https://github.com/pdesous4/selida-notes/actions/workflows/ci.yml/badge.svg)](https://github.com/pdesous4/selida-notes/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Recommended IDE Setup
+A Windows desktop app for taking notes during lectures. Import the PDF slide deck and you get a notes page with a section for every slide, the slides beside it, and a cursor that follows along. The slides already say most of what matters, so you only type what the professor adds out loud.
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+![Selida Notes: the current slide on the left, notes for each slide on the right](docs/images/editor.png)
 
-## Project Setup
+## Features
 
-### Install
+- **Slides beside your notes.** One notes section per slide; the slide viewer follows whichever section your cursor is in, and Alt+←/→ moves both.
+- **Snip.** Drag a box over any part of a slide (a diagram, a graph, some code) and it lands in your notes as an image.
+- **Real formatting, typed the Markdown way.** Headings, lists, task lists, tables, code, highlights, and a `/` menu for everything else.
+- **Math like Notion.** Inline and block equations rendered with KaTeX, edited in a popover with a live preview and LaTeX command suggestions.
+
+  ![Equation editor with LaTeX suggestions](docs/images/math-suggestions.png)
+
+- **Never loses a keystroke.** Atomic writes with retries (Windows briefly locks files for antivirus and OneDrive), a short-interval crash-recovery snapshot, and automatic renderer restart after a crash.
+- **Search and review across your whole library.** Search your notes and the slides' text across every course and deck; star slides and flip through them later.
+- **Revised decks.** When a professor re-uploads updated slides, notes are carried over by matching slide content, not page numbers. Notes that no longer match anything are kept, never deleted.
+- **Plain files you own.** Notes are ordinary Markdown with a folder of images per course, readable in Obsidian or diffable in git. Export a deck or a whole course to one Markdown file.
+
+## How notes are stored
+
+A course is a folder; each deck is one Markdown file. Every slide section carries a small comment with its page and a fingerprint of its text, which is what lets notes follow a slide when a revised deck is imported:
+
+```markdown
+<!-- slide: page=6 fp="9c1e04d2" -->
+
+## Slide 6
+
+Each call splits the array in half: $T(n) = 2T(n/2) + n$
+```
+
+The full format is documented in [docs/notes-format.md](docs/notes-format.md).
+
+## Tech stack
+
+Electron, React, TypeScript (strict), and Vite via electron-vite. PDF.js renders slides and extracts their text; the editor is TipTap (ProseMirror) with custom nodes for slide sections; math uses KaTeX. Tests use Vitest and Playwright.
+
+## Project structure
+
+```
+src/
+  main/          Electron main process: file I/O (atomic writes), IPC, search, crash handling
+  preload/       The narrow API the renderer is allowed to call
+  renderer/      React UI: screens, the TipTap editor and its extensions
+  notes-format/  Parse/serialize the notes Markdown; no UI or Electron imports, unit tested
+  shared/        Types and helpers used by both processes
+e2e/             Playwright tests that launch the real app
+docs/            Spec, design decisions, and the notes file format
+```
+
+## Development
+
+Requires Node.js 22+ on Windows.
 
 ```bash
 npm install
+npm run dev          # run with hot reload
+npm run lint         # ESLint
+npm run typecheck    # TypeScript, all three projects
+npm run test         # unit tests (Vitest)
+npm run e2e          # builds, then end-to-end tests that launch the app (Playwright)
+npm run build:win    # Windows installer
 ```
 
-### Development
+The end-to-end tests generate their own small slide decks (`e2e/fixtures.ts`), so they need no PDFs of your own.
 
-```bash
-npm run dev
-```
+## Design docs
 
-### Build (Windows)
+[docs/spec.md](docs/spec.md) records the goals, each decision as it was made, and the bugs found along the way. The app was built in thin, separately tested slices, listed in its backlog section.
 
-```bash
-npm run build:win
-```
+## License
+
+[MIT](LICENSE)
