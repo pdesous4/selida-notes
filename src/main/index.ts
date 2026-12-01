@@ -5,6 +5,7 @@ import icon from '../../resources/icon.png?asset'
 import { registerIpcHandlers } from './ipc'
 import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from './asset-protocol'
 import { appendCrashLog } from './crash-log'
+import { attachContextMenu } from './context-menu'
 
 registerAssetProtocolAsPrivileged()
 
@@ -35,6 +36,8 @@ function createWindow(): BrowserWindow {
       sandbox: false
     }
   })
+
+  attachContextMenu(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
