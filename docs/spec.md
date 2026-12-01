@@ -1,6 +1,6 @@
 # Selida Notes: spec
 
-Status: in active development; slices 1-21 of the backlog below are done. Started from a design conversation and updated as each decision was made.
+Status: in active development; slices 1-22 of the backlog below are done. Started from a design conversation and updated as each decision was made.
 
 ## Problem
 
@@ -251,6 +251,8 @@ Added 2026-11-30:
     - **The floating toolbar covered the notes.** Home/Hide slides/Review/... were `position: fixed` over the panes, which at the app's default window size sat on top of the first line of notes. They're now a real toolbar row above the panes (`.editor-toolbar`, wrapping if narrow), and the previously hidden Hotkeys button is back at its right end (it had been hidden partly because, floating top-right, it collided with the first slide's star). Its skipped test is re-enabled and checks every current default binding, not the original two.
     - `e2e/editor-layout.spec.ts` checks the rendered result - toolbar above the notes at the default window size, computed font weights - since the earlier tests only checked the saved Markdown; it fails against the old code for both reasons.
     - `.gitattributes` forces LF line endings on checkout, so Prettier (`end_of_line = lf`) passes on Windows clones regardless of `core.autocrlf`.
+
+22. Default window size - the app opened at the Electron template's 900x670, cramped for slides and notes side by side. It now opens at 1280x800, capped to the primary screen's work area so it still fits small laptop screens, with a 720x480 minimum. `e2e/editor-layout.spec.ts` now sets the narrow 900x670 size itself, so it keeps guarding the toolbar-overlap bug that only showed up in a narrow window. **Done**.
 
 ## Open questions
 

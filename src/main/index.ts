@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -23,11 +23,19 @@ process.on('unhandledRejection', (reason) => {
   appendCrashLog(`Unhandled rejection in main: ${message}`)
 })
 
+// Slides and notes side by side need room; the template's 900x670 left
+// both cramped. Capped to the screen's work area so it still fits small
+// laptop screens (e.g. 1366x768 minus the taskbar).
+const DEFAULT_WINDOW_WIDTH = 1280
+const DEFAULT_WINDOW_HEIGHT = 800
+
 function createWindow(): BrowserWindow {
-  // Create the browser window.
+  const { workAreaSize } = screen.getPrimaryDisplay()
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: Math.min(DEFAULT_WINDOW_WIDTH, workAreaSize.width),
+    height: Math.min(DEFAULT_WINDOW_HEIGHT, workAreaSize.height),
+    minWidth: 720,
+    minHeight: 480,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
