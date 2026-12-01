@@ -11,7 +11,7 @@ A Windows desktop app for taking notes during lectures. Import the PDF slide dec
 
 - **Slides beside your notes.** One notes section per slide; the slide viewer follows whichever section your cursor is in, and Alt+←/→ moves both.
 - **Snip.** Drag a box over any part of a slide (a diagram, a graph, some code) and it lands in your notes as an image.
-- **Real formatting, typed the Markdown way.** Headings, lists, task lists, tables, code, highlights, and a `/` menu for everything else.
+- **Real formatting, typed the Markdown way.** Headings, lists, task lists, tables, code, highlights, and a `/` menu for everything else. Spell checking with right-click suggestions.
 - **Math like Notion.** Inline and block equations rendered with KaTeX, edited in a popover with a live preview and LaTeX command suggestions.
 
   ![Equation editor with LaTeX suggestions](docs/images/math-suggestions.png)
