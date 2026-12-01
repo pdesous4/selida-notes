@@ -7,15 +7,15 @@ const FOCUSABLE_SELECTOR =
 // Escape, and restores focus to whatever had it before the modal opened
 // once it closes - none of which a plain backdrop-and-panel div gets for
 // free the way a native <dialog> would. Shared by every modal in the app
-// (RenamePrompt, ConfirmDeletePrompt, MathPrompt, RecoveryPrompt,
+// (RenamePrompt, ConfirmDeletePrompt, RecoveryPrompt,
 // HotkeysGuide, ReviewMode) so the behavior - and any future fix to it -
-// lives in one place instead of six.
+// lives in one place instead of five.
 export function useModalFocusTrap<T extends HTMLElement>(onClose: () => void): RefObject<T | null> {
   const containerRef = useRef<T>(null)
   // Captured as the useRef initializer, evaluated during this component's
   // first render - not in the effect below, which runs after React commits
-  // (by which point a field with autoFocus, like RenamePrompt's or
-  // MathPrompt's input, has already moved focus into the modal itself,
+  // (by which point a field with autoFocus, like RenamePrompt's
+  // input, has already moved focus into the modal itself,
   // making it too late to capture the real external trigger).
   const triggerRef = useRef<Element | null>(document.activeElement)
   // Keeps the keydown handler below calling whatever onClose the latest

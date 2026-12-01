@@ -748,44 +748,159 @@ body {
   font-size: 14px;
 }
 
-.math-prompt-panel {
-  width: min(360px, 90vw);
-}
-
-.math-prompt-panel label {
-  display: block;
-  font-size: 13px;
-  color: var(--ev-c-text-2);
-  margin-bottom: 8px;
-}
-
-.math-prompt-panel input {
-  width: 100%;
+/* Math editor popover (MathEditorPopover.tsx) - positioned in JS next to
+   the equation or cursor, so it's fixed rather than part of the flow. */
+.math-popover {
+  position: fixed;
+  z-index: 50;
+  width: min(360px, calc(100vw - 16px));
   box-sizing: border-box;
+  background: var(--color-background-soft);
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
   padding: 8px;
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.math-popover-block {
+  width: min(460px, calc(100vw - 16px));
+}
+
+.math-popover-input-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.math-popover-input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
   background: var(--ev-c-gray-3);
   border: 1px solid var(--ev-c-gray-2);
   border-radius: 4px;
   color: var(--color-text);
-  font-family: monospace;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  max-height: 160px;
+  overflow-y: auto;
 }
 
-.math-prompt-actions {
+.math-popover-stale {
+  opacity: 0.45;
+}
+
+.math-popover-input:focus {
+  outline: 2px solid #6aa8ff;
+  outline-offset: -1px;
+}
+
+.math-popover-done {
+  flex: none;
+  background: #6aa8ff;
+  border-color: #6aa8ff;
+  color: #1b1b1f;
+}
+
+.math-popover-done:hover:not(:disabled) {
+  background: #4f8fe8;
+  border-color: #4f8fe8;
+}
+
+.math-popover-done:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.math-popover-preview {
+  min-height: 24px;
+  max-height: 160px;
+  /* KaTeX's stacked spans (fractions, sums) overhang their box by a pixel
+     or two, which would otherwise show a needless vertical scrollbar. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 2px;
+  color: var(--color-text);
+}
+
+.math-popover-preview .katex-display {
+  margin: 4px 0;
+}
+
+.math-popover-hint {
+  font-size: 12px;
+  color: var(--ev-c-text-2);
+}
+
+.math-popover-hint kbd {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  padding: 0 4px;
+  border: 1px solid var(--ev-c-gray-2);
+  border-radius: 3px;
+}
+
+.math-popover-error {
+  font-size: 12px;
+  color: #e05252;
+}
+
+.math-suggestions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  flex-direction: column;
+  gap: 1px;
+  max-height: 240px;
+  overflow-y: auto;
+  border-top: 1px solid var(--ev-c-gray-2);
+  border-bottom: 1px solid var(--ev-c-gray-2);
+  padding: 4px 0;
 }
 
-.math-prompt-actions button[type='submit'] {
-  background: #e05252;
-  border-color: #e05252;
-  color: white;
+.math-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--color-text);
 }
 
-.math-prompt-actions button[type='submit']:hover {
-  background: #c94545;
-  border-color: #c94545;
+.math-suggestion-active {
+  background: var(--ev-c-gray-3);
+}
+
+.math-suggestion-name {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.math-suggestion-preview {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.notes-editor-scroll .tiptap-mathematics-render--editable {
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+/* KaTeX's inline output is a stack of positioned spans with gaps between
+   them, so clicks in those gaps fell through to the paragraph and never
+   opened the editor. inline-block makes the whole equation one target. */
+.notes-editor-scroll [data-type='inline-math'] {
+  display: inline-block;
+}
+
+.notes-editor-scroll .tiptap-mathematics-render--editable:hover {
+  background: var(--ev-c-gray-3);
 }
 
 .rename-prompt-panel {

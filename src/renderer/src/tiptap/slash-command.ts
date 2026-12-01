@@ -2,6 +2,7 @@ import { Extension, type Editor, type Range } from '@tiptap/core'
 import Suggestion from '@tiptap/suggestion'
 import { ReactRenderer } from '@tiptap/react'
 import { SlashCommandMenu, type SlashCommandMenuRef } from '../components/SlashCommandMenu'
+import { requestBlockMath, requestInlineMath, type MathEditRequest } from './math-editing'
 
 export interface SlashCommandItem {
   title: string
@@ -11,9 +12,10 @@ export interface SlashCommandItem {
 
 export interface SlashCommandOptions {
   // Math needs a LaTeX input, so it can't just run a command like the other
-  // items - it hands off to whatever modal the host component wires up here
-  // (see MathPrompt.tsx) instead of inserting anything itself.
-  onOpenMathPrompt: (editor: Editor) => void
+  // items - it hands off to the math editor popover the host component
+  // wires up here (see MathEditorPopover.tsx) instead of inserting
+  // anything itself.
+  onOpenMathEditor: (request: MathEditRequest) => void
 }
 
 function buildItems(options: SlashCommandOptions): SlashCommandItem[] {
@@ -65,7 +67,15 @@ function buildItems(options: SlashCommandOptions): SlashCommandItem[] {
       description: 'Block equation, rendered with KaTeX',
       run: (editor, range) => {
         editor.chain().focus().deleteRange(range).run()
-        options.onOpenMathPrompt(editor)
+        options.onOpenMathEditor(requestBlockMath(editor))
+      }
+    },
+    {
+      title: 'Inline math',
+      description: 'Equation within a line of text (Ctrl+Shift+E)',
+      run: (editor, range) => {
+        editor.chain().focus().deleteRange(range).run()
+        options.onOpenMathEditor(requestInlineMath(editor))
       }
     }
   ]
@@ -80,7 +90,7 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
 
   addOptions() {
     return {
-      onOpenMathPrompt: () => {}
+      onOpenMathEditor: () => {}
     }
   },
 

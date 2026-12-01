@@ -220,8 +220,8 @@ test('math equations persist through save and reload', async () => {
   await window.keyboard.type('/math')
   await window.getByText('Block equation, rendered with KaTeX').waitFor()
   await window.keyboard.press('Enter')
-  await window.getByLabel('LaTeX for the equation').fill('E = mc^2')
-  await window.getByRole('button', { name: 'Insert', exact: true }).click()
+  await window.getByLabel('LaTeX').fill('E = mc^2')
+  await window.getByRole('button', { name: 'Done', exact: true }).click()
 
   await expect(notes1.locator('.katex')).toBeVisible()
 

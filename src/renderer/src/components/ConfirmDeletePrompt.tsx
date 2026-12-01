@@ -10,7 +10,7 @@ interface ConfirmDeletePromptProps {
 
 // window.confirm() would work in Electron's renderer, unlike prompt() -
 // but a custom modal keeps this consistent with every other dialog in the
-// app (RenamePrompt, MathPrompt, ...).
+// app (RenamePrompt, RecoveryPrompt, ...).
 export function ConfirmDeletePrompt({
   title,
   message,

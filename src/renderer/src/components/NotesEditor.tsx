@@ -5,7 +5,8 @@ import type { JSONContent, Editor } from '@tiptap/core'
 import 'katex/dist/katex.min.css'
 import { createNoteExtensions } from '../tiptap/extensions'
 import { currentSlideSectionPage, toggleBookmark } from '../tiptap/navigate'
-import { MathPrompt } from './MathPrompt'
+import { MathEditorPopover } from './MathEditorPopover'
+import type { MathEditRequest } from '../tiptap/math-editing'
 
 interface NotesEditorProps {
   initialContent: JSONContent
@@ -64,10 +65,10 @@ export function NotesEditor({
   onChange,
   onCursorSlideChange
 }: NotesEditorProps): React.JSX.Element {
-  const [mathPromptEditor, setMathPromptEditor] = useState<Editor | null>(null)
+  const [mathRequest, setMathRequest] = useState<MathEditRequest | null>(null)
 
   const editor = useEditor({
-    extensions: createNoteExtensions({ onOpenMathPrompt: setMathPromptEditor }),
+    extensions: createNoteExtensions({ onOpenMathEditor: setMathRequest }),
     content: initialContent,
     onUpdate: onChange,
     onSelectionUpdate: ({ editor }) => {
@@ -114,8 +115,15 @@ export function NotesEditor({
       <div className="notes-editor-scroll">
         <EditorContent editor={editor} />
       </div>
-      {mathPromptEditor && (
-        <MathPrompt editor={mathPromptEditor} onClose={() => setMathPromptEditor(null)} />
+      {editor && mathRequest && (
+        // Keyed so clicking a different equation while one is open starts
+        // a fresh popover instead of reusing the old one's typed state.
+        <MathEditorPopover
+          key={JSON.stringify(mathRequest)}
+          editor={editor}
+          request={mathRequest}
+          onClose={() => setMathRequest(null)}
+        />
       )}
     </div>
   )

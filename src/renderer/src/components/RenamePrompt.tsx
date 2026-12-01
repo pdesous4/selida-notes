@@ -10,7 +10,7 @@ interface RenamePromptProps {
 }
 
 // window.prompt() doesn't exist in Electron's renderer (throws "prompt()
-// is not supported") - same reason MathPrompt.tsx has its own form instead
+// is not supported"), so it needs its own small form instead
 // of the usual browser prompt shortcut.
 export function RenamePrompt({
   title,

@@ -66,8 +66,8 @@ Settled for slice 1 and implemented in `src/notes-format/` (parse, serialize, fi
 The notes area supports real formatting, not just plain text: bold/italic/strikethrough, headings, lists (including task checkboxes), blockquotes, code, links, tables, `==highlights==`, and KaTeX math (inline and block). Typing/keyboard shortcuts work the normal Markdown-style way wherever one exists (`**bold**`, `- ` for a list, `Ctrl+B`, ...). For the rest, the interaction is Notion-style rather than a toolbar:
 
 - Selecting text pops up a small floating bubble menu right above the selection (Bold, Italic, Highlight) - `NotesEditor.tsx`, via `@tiptap/react`'s `BubbleMenu`.
-- Typing `/` at the start of a block opens a filtered command menu (Heading, Bullet list, Numbered list, Task list, Blockquote, Code block, Table, Math) for block-level inserts that have no natural typing shortcut - `tiptap/slash-command.ts` (built on `@tiptap/suggestion`, the same utility behind TipTap's own Mention extension) and `SlashCommandMenu.tsx`. Table and Math are only reachable this way (or Math's own `$$...$$` input rule); there's no toolbar equivalent anymore.
-- Math, specifically, opens a small modal for the LaTeX (`MathPrompt.tsx`) rather than inserting anything itself from the slash menu, since it's the one item that needs free-text input.
+- Typing `/` at the start of a block opens a filtered command menu (Heading, Bullet list, Numbered list, Task list, Blockquote, Code block, Table, Math, Inline math) for block-level inserts that have no natural typing shortcut - `tiptap/slash-command.ts` (built on `@tiptap/suggestion`, the same utility behind TipTap's own Mention extension) and `SlashCommandMenu.tsx`. Table is only reachable this way; there's no toolbar equivalent anymore.
+- Math is edited Notion-style, in a small popover anchored next to the equation (`MathEditorPopover.tsx`) - see "Math editing" below.
 
 It all round-trips through the saved Markdown file (see `docs/notes-format.md`'s "Rich text" section for exactly what's supported and how the conversion works).
 
@@ -75,7 +75,19 @@ A star button in each slide's heading bookmarks it for later review (the slide m
 
 Tab inserts an indent at the cursor, like in a word processor, instead of the browser's default of moving focus out of the editor - `tiptap/tab-indent.ts`. Inside a list it still indents the list item first (tries `sinkListItem` itself rather than relying on extension registration order, since TipTap combines every extension's keyboard shortcuts in _reverse_ registration order - see the comment in `tab-indent.ts`), falling back to the indent only when that's not applicable. The indent itself is four non-breaking spaces, not a literal tab or plain spaces - either of those at the start of a line is indented-code-block syntax in Markdown, so it would come back as a code block instead of indented text the next time the file is parsed.
 
-While building this, found and fixed a real data-loss bug: selecting already-typed text, applying a format, then continuing with a native cursor command (End, an arrow key) - an entirely ordinary "format what I just wrote, then keep typing" flow - could silently delete the text that had just been selected and formatted. Root cause not fully pinned down (a ProseMirror/TipTap selection-sync issue, reproducible even via a pure keyboard shortcut with no toolbar involved), but reliably worked around by collapsing the selection immediately after any such command runs (see the `runOnMouseDown` comment in `NotesEditor.tsx`, and the same pattern in `MathPrompt.tsx`). Covered by a regression test in `e2e/rich-text.spec.ts` that reproduces this exact sequence.
+While building this, found and fixed a real data-loss bug: selecting already-typed text, applying a format, then continuing with a native cursor command (End, an arrow key) - an entirely ordinary "format what I just wrote, then keep typing" flow - could silently delete the text that had just been selected and formatted. Root cause not fully pinned down (a ProseMirror/TipTap selection-sync issue, reproducible even via a pure keyboard shortcut with no toolbar involved), but reliably worked around by collapsing the selection immediately after any such command runs (see the `runOnMouseDown` comment in `NotesEditor.tsx`). Covered by a regression test in `e2e/rich-text.spec.ts` that reproduces this exact sequence.
+
+### Math editing
+
+Inline and block equations work like Notion's, replacing the original `/math` modal (`MathPrompt.tsx`, removed), which only did block math and couldn't edit an equation once inserted:
+
+- **Creating:** type `$$x^2$$` mid-sentence for inline math (unchanged `@tiptap/extension-mathematics` input rule), press **Ctrl+Shift+E** for an empty inline equation at the cursor (selected text, if any, becomes its starting LaTeX), or use the "/" menu's **Math** (block) / **Inline math** items. Ctrl+Shift+E is a fixed editor shortcut like Ctrl+B, not a `keybindings.json` entry - those are app-level actions. Single-`$` typing was considered and rejected: it misfires on prices ("$5 and $10").
+- **Editing:** click any equation. Both open the same popover (`components/MathEditorPopover.tsx`): a LaTeX input, a live KaTeX preview (or the parse error, in place), and **autocomplete** - typing `\` plus letters lists matching commands from a fixed, curated list (`lib/latex-suggestions.ts`, pure and unit-tested) with a rendered preview of each; Enter/Tab inserts one with the caret inside its first `{}`; after that, Tab jumps to the next empty `{}` (numerator to denominator), and typing `}` types over an existing closing brace rather than doubling it. No AI, no network. While the LaTeX is mid-edit and invalid (`\su`, `\frac{a`), the last good preview stays up, dimmed; the error only replaces it after a 600ms pause, so it never flickers while typing.
+- **Keys:** Enter saves, Shift+Enter adds a line (block only - inline `$...$` can't span lines in Markdown), Esc cancels. Clicking anywhere else also saves, so a half-typed edit is never silently dropped. Saving an empty equation deletes it; cancelling a new one inserts nothing.
+- **`$` is refused** inside an equation (Done disabled, message shown, clicking away keeps the popover open) - it would end the `$...$` early on the next load and scramble the surrounding text.
+- **Storage is unchanged** (`$x$` / `$$...$$`), so existing notes load as before.
+
+The popover-to-editor glue lives in `tiptap/math-editing.ts`: nothing is inserted until the student confirms, and on close it focuses the editor *synchronously* (`view.focus()`) rather than via TipTap's `focus()` command, which waits a frame - keys typed in that frame would otherwise land nowhere once the popover unmounts. Inline equations are `display: inline-block` in the editor, because KaTeX's inline output has gaps between its spans that let clicks fall through to the paragraph (found by the e2e test - clicks on the middle of an equation did nothing). Verified in `e2e/math.spec.ts` (`$$` shortcut, Ctrl+Shift+E + suggestions, click-to-edit, Esc, the `$` guard, click-away save, block math via "/", save to disk and reopen).
 
 ## Switching courses and decks
 
@@ -156,9 +168,9 @@ The goal is to eventually drive the whole app without touching the mouse; shortc
 
 ## Accessibility
 
-Every modal (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`, `RecoveryPrompt`, `HotkeysGuide`, `ReviewMode`) shares one hook, `hooks/use-modal-focus-trap.ts`, rather than six separate implementations of the same behavior a plain backdrop-and-panel `<div>` doesn't get for free the way a native `<dialog>` would:
+Every modal (`RenamePrompt`, `ConfirmDeletePrompt`, `RecoveryPrompt`, `HotkeysGuide`, `ReviewMode`) shares one hook, `hooks/use-modal-focus-trap.ts`, rather than five separate implementations of the same behavior a plain backdrop-and-panel `<div>` doesn't get for free the way a native `<dialog>` would:
 
-- **Initial focus** lands on the panel's first focusable element, unless something inside it already claimed focus first (an input with its own `autoFocus`, as in `RenamePrompt`/`MathPrompt`).
+- **Initial focus** lands on the panel's first focusable element, unless something inside it already claimed focus first (an input with its own `autoFocus`, as in `RenamePrompt`).
 - **Tab/Shift-Tab wrap** within the panel's focusable elements instead of escaping to whatever's behind the backdrop.
 - **Escape** closes the modal (wired to each one's existing cancel/close/discard handler - there's no separate "close" concept to add).
 - **Focus returns** to whatever triggered the modal once it closes, captured as the hook's very first `useRef` initializer - evaluated during the component's first render, before React commits the DOM and _before_ an `autoFocus` field (if any) has had a chance to steal focus into the modal itself. Capturing it inside a `useEffect` instead (the first attempt) was too late for exactly that reason - a real bug caught by `e2e/accessibility.spec.ts`, not just a theoretical one. Restoring it is itself conditional on nothing else having already claimed focus by the time this runs (`document.activeElement` still being `<body>`) - without that check, a modal whose own close action focuses somewhere more specific (Review mode's and the slide outline's "jump to this slide," which focus the notes editor) would have that focus silently stolen back to the trigger button instead. See "Slide outline" above for how that one was actually found.
@@ -211,7 +223,7 @@ Agreed on 2026-10-09 towards a "production quality" app, in this order - one sli
 7. Crash-resistant autosave - a lightweight recovery snapshot alongside the debounced save, so a hard crash between debounce ticks loses at most a few keystrokes instead of relying solely on the close-time flush; detect and offer recovery on next launch if one exists. **Done**, see "Crash safety and error handling" above.
 8. Renderer error boundary + surfaced IPC errors - a React error boundary around the editor screen with a safe fallback (never a blank white window), plus a toast/banner for failed import/rename/delete/save instead of silent console errors. **Done**, see "Crash safety and error handling" above.
 9. Empty/loading states - explicit empty states for "no courses yet," "no decks in this course," and "no search results." **Done**, see "Switching courses and decks" above - all three already existed from earlier slices; the real gap found and fixed here was a loading-vs-empty distinction when expanding a course.
-10. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, `MathPrompt`), ARIA labels on icon-only buttons, keyboard-operability audit. **Done**, see "Accessibility" above.
+10. Accessibility pass - focus trapping + restore for the modals (`RenamePrompt`, `ConfirmDeletePrompt`, and the since-removed `MathPrompt` - see backlog item 18), ARIA labels on icon-only buttons, keyboard-operability audit. **Done**, see "Accessibility" above.
 
 Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among these and items 6-10 above still to be picked per session, same as before):
 
@@ -222,6 +234,10 @@ Feature ideas agreed on 2026-10-10, added to the end of the backlog (order among
 15. Audio recording with timestamps tied to notes, local transcription to fill gaps. (Promoted from "Later ideas.")
 16. Pen and touch input for handwriting on slides. (Promoted from "Later ideas.")
 17. Re-matching notes to a revised deck - a professor re-uploads updated slides; match slides by content (page numbers aren't stable - see "Risks and notes") rather than starting the deck's notes over, and decide how to merge with notes already written for the old version. The biggest lift of this group. (Promoted from "Later ideas"; also the one non-goal explicitly called out as "planned, not in the first slice" from the start - see "Non-goals for now.") **Done**, see "Updating a deck" above.
+
+Added 2026-11-30:
+
+18. Notion-style math - inline equations with a popover editor, live preview, and LaTeX command suggestions, replacing the block-only `/math` modal. **Done**, see "Math editing" above.
 
 ## Open questions
 

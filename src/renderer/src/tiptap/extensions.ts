@@ -1,4 +1,4 @@
-import type { AnyExtension, Editor } from '@tiptap/core'
+import type { AnyExtension } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { Markdown } from '@tiptap/markdown'
 import { TableKit } from '@tiptap/extension-table'
@@ -10,12 +10,13 @@ import { NoteImage } from './note-image'
 import { Highlight } from './highlight'
 import { SlashCommand } from './slash-command'
 import { TabIndent } from './tab-indent'
+import { MathEditing, type MathEditRequest } from './math-editing'
 
 export interface CreateNoteExtensionsOptions {
-  // Only the real, on-screen editor needs this (to open the LaTeX modal);
-  // the headless converter in notes-doc-bridge.ts never triggers "/math"
-  // itself, so it's fine to leave unset there.
-  onOpenMathPrompt?: (editor: Editor) => void
+  // Only the real, on-screen editor needs this (to open the math editor
+  // popover on click, Ctrl+Shift+E, or "/math"); the headless converter in
+  // notes-doc-bridge.ts never edits math itself, so it's left unset there.
+  onOpenMathEditor?: (request: MathEditRequest) => void
 }
 
 // Shared by the real, on-screen NotesEditor and the headless converter
@@ -23,6 +24,17 @@ export interface CreateNoteExtensionsOptions {
 // of node/mark types - otherwise the converter could silently drop
 // something the real editor lets you type.
 export function createNoteExtensions(options: CreateNoteExtensionsOptions = {}): AnyExtension[] {
+  const onOpenMathEditor = options.onOpenMathEditor ?? (() => {})
+  // Clicking an equation opens it for editing. Only set when a real editor
+  // is listening, since the math node views swallow the click once it is.
+  const mathClick = (kind: 'inline' | 'block'): { onClick?: MathClickHandler } =>
+    options.onOpenMathEditor
+      ? {
+          onClick: (node, pos) =>
+            onOpenMathEditor({ kind, mode: 'edit', pos, latex: String(node.attrs.latex ?? '') })
+        }
+      : {}
+
   return [
     StarterKit.configure({
       // Levels 1-2 are reserved for our own fixed "## Slide N" heading -
@@ -35,15 +47,18 @@ export function createNoteExtensions(options: CreateNoteExtensionsOptions = {}):
     Highlight,
     TableKit.configure({ table: { resizable: false } }),
     Mathematics.configure({
-      katexOptions: { throwOnError: false }
+      katexOptions: { throwOnError: false },
+      inlineOptions: mathClick('inline'),
+      blockOptions: mathClick('block')
     }),
+    MathEditing.configure({ onOpenMathEditor }),
     TaskList,
     TaskItem.configure({ nested: true }),
     SlideSection,
     NoteImage,
-    SlashCommand.configure({
-      onOpenMathPrompt: options.onOpenMathPrompt ?? (() => {})
-    }),
+    SlashCommand.configure({ onOpenMathEditor }),
     TabIndent
   ]
 }
+
+type MathClickHandler = (node: { attrs: Record<string, unknown> }, pos: number) => void
