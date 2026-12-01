@@ -1,0 +1,7 @@
+# Always check out text files with LF endings, whatever core.autocrlf says,
+# so Prettier (end_of_line = lf) passes on Windows checkouts too.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.pdf binary
