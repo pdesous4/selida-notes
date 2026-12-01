@@ -3,8 +3,7 @@ import { mkdtempSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+import { LECTURE_3 } from './fixtures'
 
 test('formatting, lists, highlights, tables, and bookmarks persist through save and reload', async () => {
   test.setTimeout(180_000)
@@ -23,7 +22,7 @@ test('formatting, lists, highlights, tables, and bookmarks persist through save 
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -85,7 +84,7 @@ test('formatting, lists, highlights, tables, and bookmarks persist through save 
 
   const notesPath = join(libraryRoot, 'CS4451', 'Lecture 3.md')
   const savedMarkdown = readFileSync(notesPath, 'utf-8')
-  expect(savedMarkdown).toContain('<!-- slide: page=1 fp="189e792b" bookmarked -->')
+  expect(savedMarkdown).toMatch(/<!-- slide: page=1 fp="[0-9a-f]{8}" bookmarked -->/)
   expect(savedMarkdown).toContain('Regular **bold** *italic*')
   expect(savedMarkdown).toContain('- first item')
   expect(savedMarkdown).toContain('- second item')
@@ -131,7 +130,7 @@ test('Tab inserts an indent in plain text, still indents list items, and both su
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -203,7 +202,7 @@ test('math equations persist through save and reload', async () => {
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

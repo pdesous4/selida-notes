@@ -3,8 +3,7 @@ import { mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+import { LECTURE_3 } from './fixtures'
 
 test('search finds matches in typed notes across slides, and jumps to the slide', async () => {
   test.setTimeout(180_000)
@@ -20,7 +19,7 @@ test('search finds matches in typed notes across slides, and jumps to the slide'
         return { canceled: false, filePaths: call === 1 ? [libraryRoot] : [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

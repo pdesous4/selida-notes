@@ -3,9 +3,7 @@ import { mkdtempSync, existsSync, readdirSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
-const REAL_DECK_2 = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 2.pdf'
+import { LECTURE_3, LECTURE_2 } from './fixtures'
 
 test('switching between two courses via Home preserves notes', async () => {
   test.setTimeout(180_000)
@@ -21,7 +19,7 @@ test('switching between two courses via Home preserves notes', async () => {
         return { canceled: false, filePaths: call === 1 ? [libraryRoot] : [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -80,7 +78,7 @@ test('canceling "import a new deck" from Home returns to Home', async () => {
         return { canceled: false, filePaths: call === 1 ? [libraryRoot] : [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -119,7 +117,7 @@ test('"Add deck" on a course pre-fills and locks its name, adding to that same c
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -144,7 +142,7 @@ test('"Add deck" on a course pre-fills and locks its name, adding to that same c
       canceled: false,
       filePaths: [deckPath]
     })) as typeof dialog.showOpenDialog
-  }, REAL_DECK_2)
+  }, LECTURE_2)
 
   await window.getByRole('button', { name: 'Import PDF deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
@@ -178,7 +176,7 @@ test('renaming a deck preserves its notes and images; deleting removes its files
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -250,7 +248,7 @@ test('renaming and deleting a course moves its folder, then removes it', async (
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

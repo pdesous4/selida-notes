@@ -3,8 +3,7 @@ import { mkdtempSync, readFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { createUserDataDir, launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+import { LECTURE_3 } from './fixtures'
 
 test('typing survives a hard crash via the recovery snapshot, once restored', async () => {
   test.setTimeout(180_000)
@@ -23,7 +22,7 @@ test('typing survives a hard crash via the recovery snapshot, once restored', as
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const firstWindow = await firstRun.firstWindow()
@@ -104,7 +103,7 @@ test('discarding a recovery snapshot keeps the last real save instead', async ()
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const firstWindow = await firstRun.firstWindow()

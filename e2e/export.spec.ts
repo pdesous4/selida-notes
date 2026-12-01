@@ -3,9 +3,7 @@ import { mkdtempSync, readFileSync, existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
-const REAL_DECK_2 = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 2.pdf'
+import { LECTURE_3, LECTURE_2 } from './fixtures'
 
 test('exporting a deck writes a readable Markdown file to exports/, invisible as a deck itself', async () => {
   test.setTimeout(180_000)
@@ -23,7 +21,7 @@ test('exporting a deck writes a readable Markdown file to exports/, invisible as
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -75,7 +73,7 @@ test('the exports/ folder never shows up as a deck on Home', async () => {
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -125,7 +123,7 @@ test('exporting a course merges every deck into one file', async () => {
   const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await stubPdfDialog(REAL_DECK)
+  await stubPdfDialog(LECTURE_3)
   await window.getByRole('button', { name: 'Import PDF deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
@@ -136,7 +134,7 @@ test('exporting a course merges every deck into one file', async () => {
   await window.getByRole('button', { name: 'Home' }).click()
   await window.getByRole('button', { name: 'Import a new deck...' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await stubPdfDialog(REAL_DECK_2)
+  await stubPdfDialog(LECTURE_2)
   await window.getByRole('button', { name: 'Import PDF deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000

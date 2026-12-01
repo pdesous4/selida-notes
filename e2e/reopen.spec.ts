@@ -3,8 +3,7 @@ import { mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { createUserDataDir, launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+import { LECTURE_3 } from './fixtures'
 
 test('closing and reopening the app returns to the same deck with notes intact', async () => {
   test.setTimeout(180_000)
@@ -23,7 +22,7 @@ test('closing and reopening the app returns to the same deck with notes intact',
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const firstWindow = await firstRun.firstWindow()
@@ -71,7 +70,7 @@ test('closing and reopening the app returns to the same slide, not always slide 
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const firstWindow = await firstRun.firstWindow()
@@ -116,7 +115,7 @@ test('going Home and reopening the same deck returns to the same slide, without 
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

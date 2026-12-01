@@ -4,9 +4,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { parseNotesDocument } from '../src/notes-format'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
-const DIFFERENT_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 2.pdf'
+import { LECTURE_3, LECTURE_2, LECTURE_3_SLIDES } from './fixtures'
 
 async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): Promise<string> {
   const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
@@ -21,7 +19,7 @@ async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): P
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -65,12 +63,13 @@ test("updating a deck with the exact same PDF carries over every slide's notes a
   await window.locator('#slide-section-3 .slide-section-notes').click()
   await window.keyboard.type('notes on slide 3')
 
-  await stubPdfPicker(app, REAL_DECK)
+  await stubPdfPicker(app, LECTURE_3)
   await window.getByRole('button', { name: 'Update deck' }).click()
 
   const dialog = window.getByRole('alertdialog', { name: 'Update this deck' })
   await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('47 of 47 slides matched')
+  const slideCount = LECTURE_3_SLIDES.length
+  await expect(dialog).toContainText(`${slideCount} of ${slideCount} slides matched`)
   await expect(dialog).toContainText('0 slides are new')
   await expect(dialog).not.toContainText('no longer match')
 
@@ -78,7 +77,7 @@ test("updating a deck with the exact same PDF carries over every slide's notes a
   await expect(dialog).toHaveCount(0)
 
   const toast = window.getByRole('alert')
-  await expect(toast).toContainText('Updated: 47 slide(s) matched, 0 new')
+  await expect(toast).toContainText(`Updated: ${slideCount} slide(s) matched, 0 new`)
 
   // Lands back on slide 3, not slide 1 - the update reopens the deck via
   // the same last-opened-page memory any other reopen uses, and slide 3
@@ -125,7 +124,7 @@ test('updating a deck with an unrelated PDF preserves old notes instead of losin
 
   const beforeUpdate = readFileSync(join(libraryRoot, 'CS4451', 'Lecture 3.md'), 'utf-8')
 
-  await stubPdfPicker(app, DIFFERENT_DECK)
+  await stubPdfPicker(app, LECTURE_2)
   await window.getByRole('button', { name: 'Update deck' }).click()
 
   const dialog = window.getByRole('alertdialog', { name: 'Update this deck' })

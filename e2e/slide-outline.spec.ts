@@ -3,8 +3,7 @@ import { mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
+import { LECTURE_3 } from './fixtures'
 
 test('the slide outline jumps straight to a slide, skipping Prev/Next entirely', async () => {
   test.setTimeout(180_000)
@@ -22,7 +21,7 @@ test('the slide outline jumps straight to a slide, skipping Prev/Next entirely',
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

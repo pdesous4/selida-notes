@@ -3,9 +3,7 @@ import { mkdtempSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp } from './launch-app'
-
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
-const REAL_DECK_2 = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 2.pdf'
+import { LECTURE_3, LECTURE_2 } from './fixtures'
 
 test('library-wide Review mode covers starred slides across every course, not just one deck', async () => {
   test.setTimeout(180_000)
@@ -36,7 +34,7 @@ test('library-wide Review mode covers starred slides across every course, not ju
 
   // Deck 1, in course CS4451 - star slide 1.
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await stubPdfDialog(REAL_DECK)
+  await stubPdfDialog(LECTURE_3)
   await window.getByRole('button', { name: 'Import PDF deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
@@ -47,7 +45,7 @@ test('library-wide Review mode covers starred slides across every course, not ju
   await window.getByRole('button', { name: 'Home' }).click()
   await window.getByRole('button', { name: 'Import a new deck...' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('MATH200')
-  await stubPdfDialog(REAL_DECK_2)
+  await stubPdfDialog(LECTURE_2)
   await window.getByRole('button', { name: 'Import PDF deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
@@ -97,7 +95,7 @@ test('Review starred slides says so when there are none yet, across the whole li
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()

@@ -9,3 +9,6 @@ playwright-report
 blob-report
 playwright/.cache
 e2e/screenshots
+
+# Generated e2e slide decks (see e2e/fixtures.ts)
+e2e/.fixtures

@@ -4,8 +4,8 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { parseNotesDocument } from '../src/notes-format'
 import { launchIsolatedApp } from './launch-app'
+import { LECTURE_3 } from './fixtures'
 
-const REAL_DECK = 'C:\\Users\\Patrick\\Documents\\CS4451\\Lecture 3.pdf'
 const SCREENSHOT_DIR = join(__dirname, 'screenshots')
 
 test('snips a region of a slide into the current slide notes', async () => {
@@ -24,7 +24,7 @@ test('snips a region of a slide into the current slide notes', async () => {
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
@@ -88,7 +88,7 @@ test('snips two regions of the same slide into two separate images', async () =>
           : { canceled: false, filePaths: [deckPath] }
       }) as typeof dialog.showOpenDialog
     },
-    { libraryRoot, deckPath: REAL_DECK }
+    { libraryRoot, deckPath: LECTURE_3 }
   )
 
   const window = await app.firstWindow()
