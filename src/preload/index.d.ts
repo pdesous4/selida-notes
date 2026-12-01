@@ -19,7 +19,8 @@ interface SelidaAPI {
   deleteDeck: (notesPath: string) => Promise<void>
   search: (libraryRoot: string, query: string) => Promise<SearchResult[]>
   listLibraryBookmarks: (libraryRoot: string) => Promise<LibraryBookmark[]>
-  pickPdfFile: () => Promise<string | null>
+  pickDeckFile: () => Promise<string | null>
+  convertToPdf: (presentationPath: string) => Promise<string>
   readFileBytes: (filePath: string) => Promise<Uint8Array>
   importDeck: (request: ImportDeckRequest) => Promise<ImportDeckResult>
   readNotesFile: (notesPath: string) => Promise<string>

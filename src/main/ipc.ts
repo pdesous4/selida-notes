@@ -1,4 +1,4 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, app, BrowserWindow } from 'electron'
 import { promises as fs } from 'fs'
 import { join, basename, extname } from 'path'
 import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
@@ -8,6 +8,7 @@ import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
 import { applyDeckUpdate } from './update-writer'
+import { convertPresentationToPdf } from './pptx-convert'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import { searchLibrary } from './search'
 import { listLibraryBookmarks } from './library-review'
@@ -52,15 +53,23 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     }
   )
 
-  ipcMain.handle('import:pickPdfFile', async (): Promise<string | null> => {
+  ipcMain.handle('import:pickDeckFile', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Choose a slide deck',
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      filters: [
+        { name: 'Slide decks', extensions: ['pdf', 'pptx', 'ppt'] },
+        { name: 'PDF', extensions: ['pdf'] },
+        { name: 'PowerPoint', extensions: ['pptx', 'ppt'] }
+      ],
       properties: ['openFile']
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
   })
+
+  ipcMain.handle('import:convertToPdf', (_event, presentationPath: string): Promise<string> =>
+    convertPresentationToPdf(presentationPath, join(app.getPath('temp'), 'selida-notes-convert'))
+  )
 
   ipcMain.handle('import:readFileBytes', async (_event, filePath: string): Promise<Uint8Array> => {
     const buffer = await fs.readFile(filePath)

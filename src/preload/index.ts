@@ -30,7 +30,9 @@ const api = {
     ipcRenderer.invoke('library:search', libraryRoot, query),
   listLibraryBookmarks: (libraryRoot: string): Promise<LibraryBookmark[]> =>
     ipcRenderer.invoke('library:listBookmarks', libraryRoot),
-  pickPdfFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickPdfFile'),
+  pickDeckFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickDeckFile'),
+  convertToPdf: (presentationPath: string): Promise<string> =>
+    ipcRenderer.invoke('import:convertToPdf', presentationPath),
   readFileBytes: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('import:readFileBytes', filePath),
   importDeck: (request: ImportDeckRequest): Promise<ImportDeckResult> =>

@@ -23,6 +23,7 @@ import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
 import type { LibraryBookmark } from '../../shared/review'
 import type { ExtractedSlide } from '../../shared/import-types'
+import { isPresentationFile, pdfFileNameFor } from '../../shared/presentation-file'
 import {
   resolveKeybindings,
   matchesBinding,
@@ -108,6 +109,7 @@ type Screen =
 
 type ImportStatus =
   | { kind: 'idle' }
+  | { kind: 'converting' }
   | { kind: 'rendering'; page: number; total: number }
   | { kind: 'writing' }
   | { kind: 'error'; message: string }
@@ -391,8 +393,16 @@ function App(): React.JSX.Element {
     const libraryRoot = screen.libraryRoot
 
     try {
-      const pdfPath = await window.api.pickPdfFile()
-      if (!pdfPath) return
+      const deckPath = await window.api.pickDeckFile()
+      if (!deckPath) return
+
+      // A PowerPoint deck is converted to PDF first; from here on it's
+      // imported exactly like a PDF, archived under its own name as .pdf.
+      let pdfPath = deckPath
+      if (isPresentationFile(deckPath)) {
+        setImportStatus({ kind: 'converting' })
+        pdfPath = await window.api.convertToPdf(deckPath)
+      }
 
       const pdfBytes = await window.api.readFileBytes(pdfPath)
 
@@ -405,7 +415,7 @@ function App(): React.JSX.Element {
       const result = await window.api.importDeck({
         rootPath: libraryRoot,
         course: course.trim(),
-        deckFileName: baseName(pdfPath),
+        deckFileName: isPresentationFile(deckPath) ? pdfFileNameFor(deckPath) : baseName(deckPath),
         pdfPath,
         mode,
         slides
@@ -504,11 +514,16 @@ function App(): React.JSX.Element {
     const editor = editorRef.current
     if (!editor) return
 
-    const pdfPath = await window.api.pickPdfFile()
-    if (!pdfPath) return
+    const deckPath = await window.api.pickDeckFile()
+    if (!deckPath) return
 
+    let pdfPath = deckPath
     let newSlides: ExtractedSlide[]
     try {
+      if (isPresentationFile(deckPath)) {
+        showToast('Converting the PowerPoint file to PDF...')
+        pdfPath = await window.api.convertToPdf(deckPath)
+      }
       const pdfBytes = await window.api.readFileBytes(pdfPath)
       newSlides = await renderPdfSlides(pdfBytes)
     } catch (error) {
@@ -852,9 +867,10 @@ function App(): React.JSX.Element {
           </label>
         </fieldset>
         <button onClick={startImport} disabled={course.trim().length === 0}>
-          Import PDF deck
+          Import slide deck
         </button>
         {hasPreviousScreen && <button onClick={handleCancelImport}>Cancel</button>}
+        {importStatus.kind === 'converting' && <p>Converting PowerPoint file to PDF...</p>}
         {importStatus.kind === 'rendering' && (
           <p>
             Rendering slide {importStatus.page} of {importStatus.total || '?'}...

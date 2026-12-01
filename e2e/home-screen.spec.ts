@@ -26,7 +26,7 @@ test('switching between two courses via Home preserves notes', async () => {
 
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -43,7 +43,7 @@ test('switching between two courses via Home preserves notes', async () => {
   await expect(window.getByRole('heading', { name: 'Selida Notes' })).toBeVisible()
   await window.getByRole('button', { name: 'Import a new deck...' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('MATH200')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -85,7 +85,7 @@ test('canceling "import a new deck" from Home returns to Home', async () => {
 
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -123,7 +123,7 @@ test('"Add deck" on a course pre-fills and locks its name, adding to that same c
   const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -144,7 +144,7 @@ test('"Add deck" on a course pre-fills and locks its name, adding to that same c
     })) as typeof dialog.showOpenDialog
   }, LECTURE_2)
 
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -183,7 +183,7 @@ test('renaming a deck preserves its notes and images; deleting removes its files
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await window.getByLabel(/Slide by slide/).check()
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -254,7 +254,7 @@ test('renaming and deleting a course moves its folder, then removes it', async (
   const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

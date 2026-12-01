@@ -19,6 +19,7 @@ A Windows desktop app for taking notes during lectures. Import the PDF slide dec
 - **Never loses a keystroke.** Atomic writes with retries (Windows briefly locks files for antivirus and OneDrive), a short-interval crash-recovery snapshot, and automatic renderer restart after a crash.
 - **Search and review across your whole library.** Search your notes and the slides' text across every course and deck; star slides and flip through them later.
 - **Revised decks.** When a professor re-uploads updated slides, notes are carried over by matching slide content, not page numbers. Notes that no longer match anything are kept, never deleted.
+- **PDF or PowerPoint.** Import a PDF directly, or a `.pptx`/`.ppt` file, which is converted to PDF with Microsoft PowerPoint or, failing that, LibreOffice (whichever you have installed; neither is bundled).
 - **Plain files you own.** Notes are ordinary Markdown with a folder of images per course, readable in Obsidian or diffable in git. Export a deck or a whole course to one Markdown file.
 
 ## How notes are stored

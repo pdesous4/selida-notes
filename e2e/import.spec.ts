@@ -33,7 +33,7 @@ test('imports a real PDF deck, prefills slide images, and syncs the cursor to th
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await window.getByLabel(/Slide by slide/).check()
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
 
   // The import screen gives way to the split-view editor once writing finishes.
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
@@ -110,7 +110,7 @@ test('the slide viewer follows the cursor as it moves between slide sections', a
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await window.getByLabel(/Slide by slide/).check()
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -151,7 +151,7 @@ test('the slide panel can be hidden, and keyboard navigation still works while h
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await window.getByLabel(/Slide by slide/).check()
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

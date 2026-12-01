@@ -35,7 +35,7 @@ test('library-wide Review mode covers starred slides across every course, not ju
   // Deck 1, in course CS4451 - star slide 1.
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await stubPdfDialog(LECTURE_3)
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -46,7 +46,7 @@ test('library-wide Review mode covers starred slides across every course, not ju
   await window.getByRole('button', { name: 'Import a new deck...' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('MATH200')
   await stubPdfDialog(LECTURE_2)
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -101,7 +101,7 @@ test('Review starred slides says so when there are none yet, across the whole li
   const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

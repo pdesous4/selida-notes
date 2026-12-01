@@ -28,7 +28,7 @@ test('a renderer crash recovers via reload instead of a dead window, and is logg
   const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

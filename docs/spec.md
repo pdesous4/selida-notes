@@ -1,6 +1,6 @@
 # Selida Notes: spec
 
-Status: in active development; slices 1-22 of the backlog below are done. Started from a design conversation and updated as each decision was made.
+Status: in active development; slices 1-23 of the backlog below are done. Started from a design conversation and updated as each decision was made.
 
 ## Problem
 
@@ -253,6 +253,12 @@ Added 2026-11-30:
     - `.gitattributes` forces LF line endings on checkout, so Prettier (`end_of_line = lf`) passes on Windows clones regardless of `core.autocrlf`.
 
 22. Default window size - the app opened at the Electron template's 900x670, cramped for slides and notes side by side. It now opens at 1280x800, capped to the primary screen's work area so it still fits small laptop screens, with a 720x480 minimum. `e2e/editor-layout.spec.ts` now sets the narrow 900x670 size itself, so it keeps guarding the toolbar-overlap bug that only showed up in a narrow window. **Done**.
+
+23. PowerPoint import - many professors post `.pptx` rather than PDF. **Done**: a PowerPoint file is converted to PDF first and then goes through the unchanged PDF import, so rendering, fingerprints, snipping, search and Update deck never see anything but a PDF. Decided 2026-11-30:
+    - **Converter:** Microsoft PowerPoint first (via COM automation from Windows PowerShell - best fidelity, and many students get Office through their university), then LibreOffice (`soffice --headless --convert-to pdf`, looked up in both Program Files folders) if PowerPoint is missing or fails. Neither is bundled. Rendering PPTX directly in JavaScript was rejected: available libraries get layouts, fonts and equations noticeably wrong. With neither installed, import shows an error saying to install one or save the slides as PDF.
+    - **What's archived:** only the converted PDF, under the PowerPoint file's name (`Week 5.pptx` becomes `decks/Week 5.pdf`, `deck: Week 5.pdf`), so nothing downstream had to change. The original `.pptx` is not copied.
+    - `main/pptx-convert.ts` does the conversion into one fixed temp folder (`selida-notes-convert`), emptied before each conversion so at most one converted deck is left in temp. Paths reach the PowerShell script through environment variables, never spliced into it. PowerPoint is only quit if the script started it, and LibreOffice runs with a throwaway profile, since a headless conversion otherwise hands off to an already-open LibreOffice window and writes nothing. The file picker (`import:pickDeckFile`, was `pickPdfFile`) accepts `.pdf`, `.pptx` and `.ppt` for both import and Update deck; the import button now reads "Import slide deck".
+    - Verified by unit tests (`shared/presentation-file.test.ts`, `main/pptx-convert.test.ts`) and `e2e/import-pptx.spec.ts`: one test replaces the converter with a stub (CI has neither PowerPoint nor LibreOffice), the other builds a real three-slide `.pptx` with PowerPoint and imports it, and is skipped where PowerPoint isn't installed. The LibreOffice path has unit tests for its command but has not been run end to end.
 
 ## Open questions
 
