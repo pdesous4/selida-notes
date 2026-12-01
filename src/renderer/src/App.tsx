@@ -198,7 +198,7 @@ function App(): React.JSX.Element {
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const recoverySnapshotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const deckInfoRef = useRef<DeckInfo | null>(null)
-  const editorScreenRef = useRef<HTMLDivElement>(null)
+  const editorPanesRef = useRef<HTMLDivElement>(null)
   // Set right before opening a deck to a specific slide (a search result),
   // and consumed in NotesEditor's onReady below - the editor for that deck
   // doesn't exist yet at the point handleOpenDeck runs (it mounts fresh,
@@ -610,7 +610,7 @@ function App(): React.JSX.Element {
   }
 
   function handlePaneResizerPointerMove(event: React.PointerEvent<HTMLDivElement>): void {
-    const container = editorScreenRef.current
+    const container = editorPanesRef.current
     if (!container || !event.currentTarget.hasPointerCapture(event.pointerId)) return
     const rect = container.getBoundingClientRect()
     const percent = ((event.clientX - rect.left) / rect.width) * 100
@@ -867,9 +867,11 @@ function App(): React.JSX.Element {
   }
 
   return (
-    <div className="editor-screen" ref={editorScreenRef}>
-      <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
-      <div className="top-left-controls">
+    <div className="editor-screen">
+      {/* A real row above the panes rather than buttons floating over them:
+          floating, they covered the first line of notes whenever the window
+          was narrower than the toolbar plus the slide panel. */}
+      <div className="editor-toolbar">
         <button className="home-button" onClick={handleGoHome}>
           Home
         </button>
@@ -892,6 +894,7 @@ function App(): React.JSX.Element {
         <button className="update-deck-trigger" onClick={handleUpdateDeck}>
           Update deck
         </button>
+        <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       </div>
       {reviewPages !== null && (
         <ReviewMode
@@ -924,57 +927,59 @@ function App(): React.JSX.Element {
         />
       )}
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
-      <SlideViewer
-        slides={screen.slides}
-        currentPage={currentPage}
-        keybindings={keybindings}
-        hidden={slidesHidden}
-        width={slideViewerWidth}
-        onNavigate={handleNavigate}
-        onSnip={handleSnip}
-      />
-      {!slidesHidden && (
-        <div
-          className="pane-resizer"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize slides and notes"
-          aria-valuenow={Math.round(slideViewerWidth)}
-          aria-valuemin={MIN_SLIDE_VIEWER_WIDTH_PERCENT}
-          aria-valuemax={MAX_SLIDE_VIEWER_WIDTH_PERCENT}
-          tabIndex={0}
-          onPointerDown={handlePaneResizerPointerDown}
-          onPointerMove={handlePaneResizerPointerMove}
-          onPointerUp={handlePaneResizerPointerUp}
-          onKeyDown={handlePaneResizerKeyDown}
+      <div className="editor-panes" ref={editorPanesRef}>
+        <SlideViewer
+          slides={screen.slides}
+          currentPage={currentPage}
+          keybindings={keybindings}
+          hidden={slidesHidden}
+          width={slideViewerWidth}
+          onNavigate={handleNavigate}
+          onSnip={handleSnip}
         />
-      )}
-      <NotesEditor
-        // Switching decks without an intervening screen change (Home's
-        // open-a-different-deck path) would otherwise leave this mounted
-        // across the switch - TipTap's useEditor only
-        // honors `initialContent` at mount, so the editor would silently
-        // keep showing the previous deck's content. Keying on notesPath
-        // forces a real remount whenever the open deck changes, and on
-        // loadId too so reopening the *same* notesPath after its content
-        // changed on disk out from under the live editor (a revised-deck
-        // update, see handleConfirmUpdate) also gets a real remount rather
-        // than silently keeping the stale document.
-        key={`${screen.notesPath}:${screen.loadId}`}
-        initialContent={screen.content}
-        onReady={(editor) => {
-          editorRef.current = editor
-          if (pendingJumpPageRef.current !== null) {
-            goToSlideSection(editor, pendingJumpPageRef.current)
-            pendingJumpPageRef.current = null
-          }
-        }}
-        onChange={() => {
-          scheduleSave()
-          scheduleRecoverySnapshot()
-        }}
-        onCursorSlideChange={handleCursorSlideChange}
-      />
+        {!slidesHidden && (
+          <div
+            className="pane-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize slides and notes"
+            aria-valuenow={Math.round(slideViewerWidth)}
+            aria-valuemin={MIN_SLIDE_VIEWER_WIDTH_PERCENT}
+            aria-valuemax={MAX_SLIDE_VIEWER_WIDTH_PERCENT}
+            tabIndex={0}
+            onPointerDown={handlePaneResizerPointerDown}
+            onPointerMove={handlePaneResizerPointerMove}
+            onPointerUp={handlePaneResizerPointerUp}
+            onKeyDown={handlePaneResizerKeyDown}
+          />
+        )}
+        <NotesEditor
+          // Switching decks without an intervening screen change (Home's
+          // open-a-different-deck path) would otherwise leave this mounted
+          // across the switch - TipTap's useEditor only
+          // honors `initialContent` at mount, so the editor would silently
+          // keep showing the previous deck's content. Keying on notesPath
+          // forces a real remount whenever the open deck changes, and on
+          // loadId too so reopening the *same* notesPath after its content
+          // changed on disk out from under the live editor (a revised-deck
+          // update, see handleConfirmUpdate) also gets a real remount rather
+          // than silently keeping the stale document.
+          key={`${screen.notesPath}:${screen.loadId}`}
+          initialContent={screen.content}
+          onReady={(editor) => {
+            editorRef.current = editor
+            if (pendingJumpPageRef.current !== null) {
+              goToSlideSection(editor, pendingJumpPageRef.current)
+              pendingJumpPageRef.current = null
+            }
+          }}
+          onChange={() => {
+            scheduleSave()
+            scheduleRecoverySnapshot()
+          }}
+          onCursorSlideChange={handleCursorSlideChange}
+        />
+      </div>
     </div>
   )
 }

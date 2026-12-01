@@ -16,7 +16,25 @@ body {
 
 .editor-screen {
   display: flex;
+  flex-direction: column;
   height: 100vh;
+}
+
+.editor-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-background-mute);
+  background: var(--color-background-soft);
+}
+
+.editor-panes {
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 
 .slide-viewer {
@@ -106,6 +124,19 @@ body {
 .notes-editor-scroll .ProseMirror {
   outline: none;
   padding-bottom: 40vh;
+}
+
+/* base.css resets font-weight on every element (`*`) for the app's own
+   chrome, which flattened bold text and headings in the notes to plain
+   weight - Ctrl+B saved **bold** correctly but it never looked bold.
+   Restore the weights a student's own formatting relies on. */
+.notes-editor-scroll strong,
+.notes-editor-scroll b {
+  font-weight: 700;
+}
+
+.notes-editor-scroll .ProseMirror :is(h3, h4, h5, h6) {
+  font-weight: 600;
 }
 
 .bubble-menu {
@@ -349,23 +380,9 @@ body {
   margin: 8px 0;
 }
 
+/* Pushed to the far end of the editor toolbar. */
 .hotkeys-guide-trigger {
-  /* Hidden for now (temporary, per request) - flip back to a normal
-     `position: fixed` to restore it. */
-  display: none;
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 10;
-}
-
-.top-left-controls {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 10;
-  display: flex;
-  gap: 8px;
+  margin-left: auto;
 }
 
 .toast {

@@ -4,6 +4,7 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { launchIsolatedApp, createUserDataDir } from './launch-app'
 import { LECTURE_3 } from './fixtures'
+import { KEYBINDING_ACTIONS } from '../src/shared/keybindings'
 
 async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): Promise<string> {
   const libraryRoot = mkdtempSync(join(tmpdir(), 'selida-e2e-'))
@@ -32,9 +33,7 @@ async function importDeck(app: Awaited<ReturnType<typeof launchIsolatedApp>>): P
   return libraryRoot
 }
 
-// The Hotkeys button is temporarily hidden (display: none in main.css) -
-// un-skip these once it's back.
-test.skip('the hotkeys guide shows the default bindings, and seeds keybindings.json', async () => {
+test('the hotkeys guide shows the default bindings, and seeds keybindings.json', async () => {
   test.setTimeout(180_000)
 
   const userDataDir = createUserDataDir()
@@ -55,7 +54,9 @@ test.skip('the hotkeys guide shows the default bindings, and seeds keybindings.j
   // First read of the keybindings should have seeded the file with the
   // current defaults, so a user knows exactly what they can edit.
   const written = JSON.parse(readFileSync(join(userDataDir, 'keybindings.json'), 'utf-8'))
-  expect(written).toEqual({ nextSlide: 'Alt+ArrowRight', prevSlide: 'Alt+ArrowLeft' })
+  expect(written).toEqual(
+    Object.fromEntries(KEYBINDING_ACTIONS.map((action) => [action.id, action.defaultBinding]))
+  )
 })
 
 test('a custom keybindings.json remaps slide navigation', async () => {
