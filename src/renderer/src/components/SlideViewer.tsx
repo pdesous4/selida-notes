@@ -126,6 +126,23 @@ export function SlideViewer({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [index, slides, keybindings, onNavigate, hidden])
 
+  // Decode the slides either side of this one ahead of time, so Next/Prev
+  // shows them at once. In continuous mode nothing else has loaded them
+  // (the notes don't show every slide), and decoding a full-size slide
+  // image on demand made each change noticeably slower on long decks
+  // (spec.md backlog item 33).
+  useEffect(() => {
+    for (const neighbour of [slides[index - 1], slides[index + 1]]) {
+      if (!neighbour) continue
+      const image = new Image()
+      image.src = neighbour.imageUrl
+      image.decode().catch(() => {
+        // Only a head start - a failure here shows up when the slide is
+        // actually opened, not now.
+      })
+    }
+  }, [index, slides])
+
   if (hidden) return null
 
   const style = { width: `${width}%` }
