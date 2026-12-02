@@ -19,7 +19,7 @@ Read `docs/spec.md` before doing anything. It holds the goals, the decisions mad
 - Electron, TypeScript, React, Vite (electron-vite), developed natively on Windows (not WSL)
 - PDF.js for slide rendering and text extraction, KaTeX for math
 - Block editor built on ProseMirror via TipTap
-- Notes stored as plain Markdown files plus an assets folder per course; a SQLite full-text index for search that can always be rebuilt from the files
+- Notes stored as plain Markdown files plus an assets folder per course; search scans those files directly, with no separate index to keep in sync (see "Search" in `docs/spec.md`)
 
 ## Conventions
 

@@ -282,6 +282,16 @@ Added 2026-11-30:
 
 27. Keep the slide label in view when changing slides (agreed 2026-12-02, found in the same screenshots). Changing slides centres the cursor in the notes (`tiptap/navigate.ts`), but the cursor sits at the end of its section, below the slide image, so in slide-by-slide decks centring pushed that section's own "SLIDE N" label off the top of the pane. **Done**: it still aims for the centre, but scrolls less when that would hide the section's top. If the section is too tall for both to fit, the cursor wins - it's where you're typing - but it's kept in the top three quarters of the pane rather than on the bottom edge. Verified by a new slide-by-slide test in `e2e/center-on-navigate.spec.ts` (fails on the old code with the label 25px above the pane) alongside the existing continuous-mode centring test, and the other specs that change slides (import, keybindings, per-deck-slide-memory, reopen, review-mode, search, slide-outline).
 
+Gaps agreed on 2026-12-02 (audio and handwriting, items 15 and 16, set aside for now). In this order unless re-picked per session, one slice each:
+
+28. Paste and drag images into the notes - a screenshot from the clipboard or a photo of the whiteboard, not only snips from the slide. Saved into the course's assets folder and written as the same `![alt](path)` line a snip is.
+29. Find in the open deck (Ctrl+F) - a find bar in the editor scoped to the current deck's notes, so finding something mid-lecture doesn't mean leaving for Home's library-wide search.
+30. Drag a PDF or PowerPoint file onto the window to import it, instead of going through Home, Import and a file dialog.
+31. "Show in Explorer" for a course or deck - the notes are plain files by design, so the app should be able to show where they are.
+32. Text size / zoom for the notes and the app chrome, remembered between launches.
+33. Long-deck check - import and use a 100+ slide deck, measure import time, memory and typing latency, and fix what turns up. A check, not a feature.
+34. Updates and releases - an update mechanism for installed copies, and the code-signing decision noted under "Risks and notes."
+
 ## Open questions
 
 None outstanding for slice 1. Mac/Linux support stays a later idea (see "Later ideas"); re-matching a revised deck, audio/transcription, and library-wide review mode are now tracked in "Backlog" above instead of just "revisit later."
