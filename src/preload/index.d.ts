@@ -44,6 +44,7 @@ interface SelidaAPI {
   getKeybindingsFilePath: () => Promise<string>
   getThemePreference: () => Promise<ThemePreference>
   setThemePreference: (theme: ThemePreference) => Promise<void>
+  getPathForFile: (file: File) => string
 }
 
 declare global {

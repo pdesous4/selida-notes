@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult, ExtractedSlide } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
@@ -72,7 +72,11 @@ const api = {
   getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath'),
   getThemePreference: (): Promise<ThemePreference> => ipcRenderer.invoke('theme:get'),
   setThemePreference: (theme: ThemePreference): Promise<void> =>
-    ipcRenderer.invoke('theme:set', theme)
+    ipcRenderer.invoke('theme:set', theme),
+  // The path on disk of a file dropped onto the window. Pages no longer
+  // get it from the File object itself, so this asks Electron. Empty for a
+  // File that isn't on disk (e.g. one built in memory).
+  getPathForFile: (file: File): string => webUtils.getPathForFile(file)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
