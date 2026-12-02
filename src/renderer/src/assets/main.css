@@ -343,6 +343,76 @@ body {
   padding: 0 40px;
 }
 
+/* Find bar (Ctrl+F): a row above the notes, so it never covers them. */
+.find-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px 6px 14px;
+  border-bottom: 1px solid var(--color-background-mute);
+  background: var(--color-background-soft);
+}
+
+.find-bar-icon {
+  flex: none;
+  color: var(--ev-c-text-3);
+}
+
+.find-bar-input {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+  padding: 5px 8px;
+  margin-left: 4px;
+  background: var(--color-background);
+  border: 1px solid var(--color-background-mute);
+  border-radius: 6px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.find-bar-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.find-bar-status {
+  min-width: 76px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ev-c-text-2);
+  white-space: nowrap;
+}
+
+.find-bar-button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  color: var(--ev-c-text-2);
+}
+
+/* Every match is tinted; the one you're on gets the full accent. */
+.find-match {
+  /* Stronger than --color-accent-soft, which was too faint to spot a
+     match at a glance, especially in dark mode. */
+  background: color-mix(in srgb, var(--color-accent) 32%, transparent);
+  border-radius: 2px;
+}
+
+.find-match-current {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
 /* A readable line length, like a page, instead of text running the full
    width of a wide window. */
 .notes-editor-scroll .ProseMirror {

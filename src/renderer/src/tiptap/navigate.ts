@@ -37,6 +37,31 @@ export function goToSlideSection(editor: Editor, page: number): void {
   scrollToCursor(editor, sectionElement instanceof HTMLElement ? sectionElement : null)
 }
 
+// Scrolls the cursor into view the same way changing slides does, for a
+// cursor placed some other way (e.g. by Find) - but only if it isn't
+// comfortably on screen already, so stepping between nearby matches
+// doesn't make the notes jump. Doesn't focus the editor, so focus can
+// stay in the find bar.
+export function revealSelection(editor: Editor): void {
+  const { view } = editor
+  const scroller = view.dom.closest<HTMLElement>('.notes-editor-scroll')
+  if (scroller === null) return
+  const cursor = view.coordsAtPos(view.state.selection.head)
+  const box = scroller.getBoundingClientRect()
+  const margin = box.height * 0.1
+  if (cursor.top >= box.top + margin && cursor.bottom <= box.bottom - margin) return
+
+  const { $from } = editor.state.selection
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name === 'slideSection') {
+      const sectionElement = editor.view.nodeDOM($from.before(depth))
+      scrollToCursor(editor, sectionElement instanceof HTMLElement ? sectionElement : null)
+      return
+    }
+  }
+  scrollToCursor(editor, null)
+}
+
 // Gap kept between the pane's top edge and the section's "SLIDE N" label.
 const SECTION_TOP_MARGIN = 12
 

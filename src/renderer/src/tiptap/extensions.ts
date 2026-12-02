@@ -12,6 +12,7 @@ import { SlashCommand } from './slash-command'
 import { TabIndent } from './tab-indent'
 import { MathEditing, type MathEditRequest } from './math-editing'
 import { ImageInput } from './image-input'
+import { Find } from './find'
 
 export interface CreateNoteExtensionsOptions {
   // Only the real, on-screen editor needs this (to open the math editor
@@ -61,7 +62,9 @@ export function createNoteExtensions(options: CreateNoteExtensionsOptions = {}):
     TabIndent,
     // Inert until NotesEditor gives it a handler, so the headless converter
     // can include it too.
-    ImageInput
+    ImageInput,
+    // Likewise inert until the find bar sets a query.
+    Find
   ]
 }
 

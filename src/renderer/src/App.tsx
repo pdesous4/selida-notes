@@ -214,6 +214,9 @@ function App(): React.JSX.Element {
   const [toast, setToast] = useState<string | null>(null)
   const [keybindings, setKeybindings] = useState<ResolvedKeybindings>(() => resolveKeybindings({}))
   const [keybindingsFilePath, setKeybindingsFilePath] = useState<string | null>(null)
+  // Find bar (Ctrl+F): 0 while closed, bumped on every press of the
+  // shortcut so a second press refocuses the bar (see NotesEditor).
+  const [findRequest, setFindRequest] = useState(0)
   const [libraryRoot, setLibraryRootState] = useState<string | null>(null)
   const [hasPreviousScreen, setHasPreviousScreen] = useState(false)
   // The deck you were on right before going Home, so HomeScreen can
@@ -398,6 +401,9 @@ function App(): React.JSX.Element {
       } else if (matchesBinding(event, keybindings.saveNow)) {
         event.preventDefault()
         flushNow()
+      } else if (matchesBinding(event, keybindings.find)) {
+        event.preventDefault()
+        setFindRequest((value) => value + 1)
       }
     }
 
@@ -1128,6 +1134,8 @@ function App(): React.JSX.Element {
           }}
           onCursorSlideChange={handleCursorSlideChange}
           onInsertImages={handleInsertImages}
+          findRequest={findRequest}
+          onCloseFind={() => setFindRequest(0)}
         />
       </div>
     </div>

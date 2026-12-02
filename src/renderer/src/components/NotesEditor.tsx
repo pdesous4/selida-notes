@@ -6,6 +6,7 @@ import 'katex/dist/katex.min.css'
 import { createNoteExtensions } from '../tiptap/extensions'
 import { currentSlideSectionPage, toggleBookmark } from '../tiptap/navigate'
 import { MathEditorPopover } from './MathEditorPopover'
+import { FindBar } from './FindBar'
 import { setInsertImagesHandler } from '../tiptap/image-input'
 import type { MathEditRequest } from '../tiptap/math-editing'
 
@@ -15,6 +16,10 @@ interface NotesEditorProps {
   onChange: () => void
   onCursorSlideChange: (page: number) => void
   onInsertImages: (files: File[]) => void
+  // 0 while the find bar is closed; App bumps it each time the find
+  // shortcut is pressed (see FindBar's focusRequest).
+  findRequest: number
+  onCloseFind: () => void
 }
 
 // onMouseDown+preventDefault (rather than onClick) stops the button from
@@ -66,7 +71,9 @@ export function NotesEditor({
   onReady,
   onChange,
   onCursorSlideChange,
-  onInsertImages
+  onInsertImages,
+  findRequest,
+  onCloseFind
 }: NotesEditorProps): React.JSX.Element {
   const [mathRequest, setMathRequest] = useState<MathEditRequest | null>(null)
 
@@ -123,6 +130,9 @@ export function NotesEditor({
             ))}
           </div>
         </BubbleMenu>
+      )}
+      {editor && findRequest > 0 && (
+        <FindBar editor={editor} focusRequest={findRequest} onClose={onCloseFind} />
       )}
       <div className="notes-editor-scroll">
         <EditorContent editor={editor} />

@@ -14,7 +14,8 @@ export const KEYBINDING_ACTIONS: KeybindingAction[] = [
   { id: 'toggleSnip', label: 'Toggle snip mode', defaultBinding: 'Alt+S' },
   { id: 'toggleBookmark', label: 'Bookmark current slide', defaultBinding: 'Alt+B' },
   { id: 'toggleSlidePanel', label: 'Hide/show slide panel', defaultBinding: 'Alt+P' },
-  { id: 'saveNow', label: 'Save now', defaultBinding: 'Ctrl+S' }
+  { id: 'saveNow', label: 'Save now', defaultBinding: 'Ctrl+S' },
+  { id: 'find', label: 'Find in notes', defaultBinding: 'Ctrl+F' }
 ]
 
 // What a user's keybindings.json may contain: an action id mapped to a
