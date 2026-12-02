@@ -296,6 +296,7 @@ Gaps agreed on 2026-12-02 (audio and handwriting, items 15 and 16, set aside for
 32. Text size / zoom for the notes and the app chrome, remembered between launches.
 33. Long-deck check - import and use a 100+ slide deck, measure import time, memory and typing latency, and fix what turns up. A check, not a feature.
 34. Updates and releases - an update mechanism for installed copies, and the code-signing decision noted under "Risks and notes."
+35. Repair snips broken by the old save bug (see item 28) - notes saved before that fix can hold snips in two broken shapes. An escaped line, `!\[snip from slide N\](assets/...)`, still has the full path and can be turned back into an image. A line reduced to just `snip from slide N` has lost the path, but the image is still in `assets/` named `<deck>-snip-<N>-<time>.png`, so it can likely be relinked by deck and slide number. Open: whether this runs automatically on open or as an explicit "repair" action, and what to do when a slide has several snips. No real affected deck is at hand (agreed 2026-12-02), so it would be verified against hand-made broken notes files.
 
 ## Open questions
 
