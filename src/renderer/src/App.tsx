@@ -3,7 +3,17 @@ import type { Editor, JSONContent } from '@tiptap/core'
 import { renderPdfSlides } from './lib/pdf-import'
 import { NotesEditor } from './components/NotesEditor'
 import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
+import {
+  Download,
+  House,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Star
+} from 'lucide-react'
 import { HotkeysGuide } from './components/HotkeysGuide'
+import { ThemeToggle } from './components/ThemeToggle'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
 import { SlideOutline } from './components/SlideOutline'
@@ -23,6 +33,7 @@ import { toAssetUrl } from '../../shared/asset-url'
 import { slideAssetFileName } from '../../shared/slide-asset-path'
 import type { LibraryBookmark } from '../../shared/review'
 import type { ExtractedSlide } from '../../shared/import-types'
+import { isPresentationFile, pdfFileNameFor } from '../../shared/presentation-file'
 import {
   resolveKeybindings,
   matchesBinding,
@@ -56,6 +67,13 @@ function loadSlideViewerWidth(): number {
     // Private browsing / storage disabled - just use the default split.
     return DEFAULT_SLIDE_VIEWER_WIDTH_PERCENT
   }
+}
+
+// Where to land when a deck opens: the remembered or requested slide if the
+// deck still has it (an Update deck can remove slides), otherwise the first.
+function startPageFor(slides: ViewerSlide[], wanted: number | null | undefined): number {
+  if (wanted != null && slides.some((slide) => slide.page === wanted)) return wanted
+  return slides[0]?.page ?? 1
 }
 
 interface EditorScreen {
@@ -108,6 +126,7 @@ type Screen =
 
 type ImportStatus =
   | { kind: 'idle' }
+  | { kind: 'converting' }
   | { kind: 'rendering'; page: number; total: number }
   | { kind: 'writing' }
   | { kind: 'error'; message: string }
@@ -245,7 +264,7 @@ function App(): React.JSX.Element {
         try {
           const editorScreen = await loadDeck(last.coursePath, last.notesPath)
           deckInfoRef.current = deckInfoFrom(editorScreen)
-          const resolvedPage = last.page ?? editorScreen.slides[0]?.page ?? 1
+          const resolvedPage = startPageFor(editorScreen.slides, last.page)
           pendingJumpPageRef.current = resolvedPage
           setCurrentPage(resolvedPage)
           if (editorScreen.recoveryMarkdown !== null) {
@@ -391,8 +410,16 @@ function App(): React.JSX.Element {
     const libraryRoot = screen.libraryRoot
 
     try {
-      const pdfPath = await window.api.pickPdfFile()
-      if (!pdfPath) return
+      const deckPath = await window.api.pickDeckFile()
+      if (!deckPath) return
+
+      // A PowerPoint deck is converted to PDF first; from here on it's
+      // imported exactly like a PDF, archived under its own name as .pdf.
+      let pdfPath = deckPath
+      if (isPresentationFile(deckPath)) {
+        setImportStatus({ kind: 'converting' })
+        pdfPath = await window.api.convertToPdf(deckPath)
+      }
 
       const pdfBytes = await window.api.readFileBytes(pdfPath)
 
@@ -405,7 +432,7 @@ function App(): React.JSX.Element {
       const result = await window.api.importDeck({
         rootPath: libraryRoot,
         course: course.trim(),
-        deckFileName: baseName(pdfPath),
+        deckFileName: isPresentationFile(deckPath) ? pdfFileNameFor(deckPath) : baseName(deckPath),
         pdfPath,
         mode,
         slides
@@ -504,11 +531,16 @@ function App(): React.JSX.Element {
     const editor = editorRef.current
     if (!editor) return
 
-    const pdfPath = await window.api.pickPdfFile()
-    if (!pdfPath) return
+    const deckPath = await window.api.pickDeckFile()
+    if (!deckPath) return
 
+    let pdfPath = deckPath
     let newSlides: ExtractedSlide[]
     try {
+      if (isPresentationFile(deckPath)) {
+        showToast('Converting the PowerPoint file to PDF...')
+        pdfPath = await window.api.convertToPdf(deckPath)
+      }
       const pdfBytes = await window.api.readFileBytes(pdfPath)
       newSlides = await renderPdfSlides(pdfBytes)
     } catch (error) {
@@ -718,13 +750,13 @@ function App(): React.JSX.Element {
     deckInfoRef.current = deckInfoFrom(editorScreen)
 
     // No explicit target (a search result, say) - fall back to wherever you
-    // left off in this particular deck last time, not always slide 1.
-    let resolvedPage = targetPage
-    if (resolvedPage === undefined) {
-      const last = await window.api.getLastOpenedDeck()
-      if (last?.notesPath === notesPath) resolvedPage = last.page
-    }
-    resolvedPage ??= editorScreen.slides[0]?.page ?? 1
+    // left off in this particular deck last time, not always slide 1. Each
+    // deck remembers its own slide (main/deck-pages.ts), so bouncing between
+    // lectures resumes every one of them, not only the last one you had open.
+    const resolvedPage = startPageFor(
+      editorScreen.slides,
+      targetPage ?? (await window.api.getDeckPage(notesPath))
+    )
 
     await window.api.setLastOpenedDeck({ coursePath, notesPath, page: resolvedPage })
     pendingJumpPageRef.current = resolvedPage
@@ -852,9 +884,10 @@ function App(): React.JSX.Element {
           </label>
         </fieldset>
         <button onClick={startImport} disabled={course.trim().length === 0}>
-          Import PDF deck
+          Import slide deck
         </button>
         {hasPreviousScreen && <button onClick={handleCancelImport}>Cancel</button>}
+        {importStatus.kind === 'converting' && <p>Converting PowerPoint file to PDF...</p>}
         {importStatus.kind === 'rendering' && (
           <p>
             Rendering slide {importStatus.page} of {importStatus.total || '?'}...
@@ -872,28 +905,51 @@ function App(): React.JSX.Element {
           floating, they covered the first line of notes whenever the window
           was narrower than the toolbar plus the slide panel. */}
       <div className="editor-toolbar">
-        <button className="home-button" onClick={handleGoHome}>
+        <button className="toolbar-button home-button" onClick={handleGoHome}>
+          <House size={16} aria-hidden="true" />
           Home
         </button>
+        <span className="toolbar-divider" aria-hidden="true" />
         <button
-          className="slide-panel-toggle"
+          className="toolbar-button slide-panel-toggle"
           onClick={() => setSlidesHidden((value) => !value)}
           aria-pressed={slidesHidden}
         >
+          {slidesHidden ? (
+            <PanelLeftOpen size={16} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={16} aria-hidden="true" />
+          )}
           {slidesHidden ? 'Show slides' : 'Hide slides'}
         </button>
-        <button className="review-mode-trigger" onClick={handleOpenReview}>
-          Review
-        </button>
-        <button className="slide-outline-trigger" onClick={() => setOutlineOpen(true)}>
+        <button
+          className="toolbar-button slide-outline-trigger"
+          onClick={() => setOutlineOpen(true)}
+        >
+          <LayoutGrid size={16} aria-hidden="true" />
           Outline
         </button>
-        <button className="export-deck-trigger" onClick={handleExportDeck}>
-          Export
+        <button className="toolbar-button review-mode-trigger" onClick={handleOpenReview}>
+          <Star size={16} aria-hidden="true" />
+          Review
         </button>
-        <button className="update-deck-trigger" onClick={handleUpdateDeck}>
+        <span className="toolbar-title" title={`${screen.course} / ${screen.deck}`}>
+          <span className="toolbar-title-course">{screen.course}</span>
+          <span className="toolbar-title-separator" aria-hidden="true">
+            /
+          </span>
+          {screen.deck}
+        </span>
+        <button className="toolbar-button update-deck-trigger" onClick={handleUpdateDeck}>
+          <RefreshCw size={16} aria-hidden="true" />
           Update deck
         </button>
+        <button className="toolbar-button export-deck-trigger" onClick={handleExportDeck}>
+          <Download size={16} aria-hidden="true" />
+          Export
+        </button>
+        <span className="toolbar-divider" aria-hidden="true" />
+        <ThemeToggle />
         <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       </div>
       {reviewPages !== null && (

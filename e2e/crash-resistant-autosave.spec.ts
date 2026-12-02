@@ -28,7 +28,7 @@ test('typing survives a hard crash via the recovery snapshot, once restored', as
   const firstWindow = await firstRun.firstWindow()
   await firstWindow.getByRole('button', { name: 'Choose library folder' }).click()
   await firstWindow.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await firstWindow.getByRole('button', { name: 'Import PDF deck' }).click()
+  await firstWindow.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(firstWindow.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -109,7 +109,7 @@ test('discarding a recovery snapshot keeps the last real save instead', async ()
   const firstWindow = await firstRun.firstWindow()
   await firstWindow.getByRole('button', { name: 'Choose library folder' }).click()
   await firstWindow.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await firstWindow.getByRole('button', { name: 'Import PDF deck' }).click()
+  await firstWindow.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(firstWindow.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

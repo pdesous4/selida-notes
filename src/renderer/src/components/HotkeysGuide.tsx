@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Keyboard } from 'lucide-react'
 import { KEYBINDING_ACTIONS, type ResolvedKeybindings } from '../../../shared/keybindings'
 import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
@@ -60,10 +61,11 @@ export function HotkeysGuide({
   return (
     <>
       <button
-        className="hotkeys-guide-trigger"
+        className="toolbar-button hotkeys-guide-trigger"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
+        <Keyboard size={16} aria-hidden="true" />
         Hotkeys
       </button>
       {open && (

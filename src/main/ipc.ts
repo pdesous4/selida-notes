@@ -1,13 +1,22 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, app, BrowserWindow, nativeTheme } from 'electron'
 import { promises as fs } from 'fs'
 import { join, basename, extname } from 'path'
-import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
+import {
+  getLibraryRoot,
+  setLibraryRoot,
+  getLastOpenedDeck,
+  setLastOpenedDeck,
+  getDeckPage,
+  getThemePreference,
+  setThemePreference
+} from './config'
 import { importDeck } from './import-writer'
 import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
 import { applyDeckUpdate } from './update-writer'
+import { convertPresentationToPdf } from './pptx-convert'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
 import { searchLibrary } from './search'
 import { listLibraryBookmarks } from './library-review'
@@ -17,6 +26,7 @@ import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
+import { isThemePreference, type ThemePreference } from '../shared/theme'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -52,15 +62,23 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     }
   )
 
-  ipcMain.handle('import:pickPdfFile', async (): Promise<string | null> => {
+  ipcMain.handle('import:pickDeckFile', async (): Promise<string | null> => {
     const result = await dialog.showOpenDialog(mainWindow, {
       title: 'Choose a slide deck',
-      filters: [{ name: 'PDF', extensions: ['pdf'] }],
+      filters: [
+        { name: 'Slide decks', extensions: ['pdf', 'pptx', 'ppt'] },
+        { name: 'PDF', extensions: ['pdf'] },
+        { name: 'PowerPoint', extensions: ['pptx', 'ppt'] }
+      ],
       properties: ['openFile']
     })
     if (result.canceled || result.filePaths.length === 0) return null
     return result.filePaths[0]
   })
+
+  ipcMain.handle('import:convertToPdf', (_event, presentationPath: string): Promise<string> =>
+    convertPresentationToPdf(presentationPath, join(app.getPath('temp'), 'selida-notes-convert'))
+  )
 
   ipcMain.handle('import:readFileBytes', async (_event, filePath: string): Promise<Uint8Array> => {
     const buffer = await fs.readFile(filePath)
@@ -77,6 +95,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle('library:getLastOpenedDeck', () => getLastOpenedDeck())
+
+  ipcMain.handle('library:getDeckPage', (_event, notesPath: string) => getDeckPage(notesPath))
 
   ipcMain.handle('library:setLastOpenedDeck', (_event, deck: LastOpenedDeck) =>
     setLastOpenedDeck(deck)
@@ -154,4 +174,15 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle('keybindings:getFilePath', (): string => keybindingsFilePath())
+
+  ipcMain.handle('theme:get', (): Promise<ThemePreference> => getThemePreference())
+
+  // Setting nativeTheme.themeSource is what actually switches the theme:
+  // Chromium then reports the chosen scheme to the page's
+  // prefers-color-scheme media query, so the CSS needs no separate toggle.
+  ipcMain.handle('theme:set', async (_event, theme: unknown): Promise<void> => {
+    if (!isThemePreference(theme)) throw new Error(`Unknown theme: ${String(theme)}`)
+    nativeTheme.themeSource = theme
+    await setThemePreference(theme)
+  })
 }

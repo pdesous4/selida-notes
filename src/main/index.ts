@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, screen } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, screen, nativeTheme } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -6,6 +6,7 @@ import { registerIpcHandlers } from './ipc'
 import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from './asset-protocol'
 import { appendCrashLog } from './crash-log'
 import { attachContextMenu } from './context-menu'
+import { getThemePreference } from './config'
 
 registerAssetProtocolAsPrivileged()
 
@@ -115,7 +116,7 @@ function createWindow(): BrowserWindow {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.selida.notes')
 
@@ -127,6 +128,9 @@ app.whenReady().then(() => {
   })
 
   registerAssetProtocolHandler()
+  // Applied before the window exists so a pinned theme never flashes the
+  // other one on launch.
+  nativeTheme.themeSource = await getThemePreference()
   registerIpcHandlers(createWindow())
 
   app.on('activate', function () {

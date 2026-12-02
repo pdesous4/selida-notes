@@ -31,8 +31,24 @@ export function goToSlideSection(editor: Editor, page: number): void {
 
   const end = section.pos + section.node.nodeSize
   const selection = TextSelection.near(editor.state.doc.resolve(end - 1), -1)
-  editor.view.dispatch(editor.state.tr.setSelection(selection).scrollIntoView())
+  editor.view.dispatch(editor.state.tr.setSelection(selection))
   editor.view.focus()
+  centerCursorInView(editor)
+}
+
+// ProseMirror's own scrollIntoView only scrolls as little as possible, which
+// leaves the cursor on the very top or bottom edge of the notes pane - easy
+// to miss, so changing slides could look like nothing happened. Centering
+// the cursor makes the jump obvious.
+function centerCursorInView(editor: Editor): void {
+  const { view } = editor
+  const scroller = view.dom.closest<HTMLElement>('.notes-editor-scroll')
+  if (scroller === null) return
+
+  const cursor = view.coordsAtPos(view.state.selection.head)
+  const box = scroller.getBoundingClientRect()
+  const cursorMiddle = (cursor.top + cursor.bottom) / 2
+  scroller.scrollTop += cursorMiddle - (box.top + box.height / 2)
 }
 
 // Which slide section the cursor is currently inside, so the slide viewer

@@ -25,7 +25,7 @@ async function importDeck(
   await window.setViewportSize({ width: 1280, height: 800 })
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })
@@ -113,11 +113,11 @@ test('inline math: $$ shortcut, Ctrl+Shift+E with suggestions, click to edit, Es
   await latexInput.fill('5$')
   await expect(popover).toContainText('can’t contain')
   await expect(popover.getByRole('button', { name: 'Done' })).toBeDisabled()
-  await window.locator('.slide-viewer-controls').click()
+  await window.locator('.slide-viewer-position').click()
   await expect(popover).toBeVisible()
   await latexInput.fill('x^3')
   // ...and clicking away with valid LaTeX saves it.
-  await window.locator('.slide-viewer-controls').click()
+  await window.locator('.slide-viewer-position').click()
   await expect(popover).toBeHidden()
 
   await app.close()

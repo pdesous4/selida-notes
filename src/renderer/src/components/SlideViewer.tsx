@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Scissors, X } from 'lucide-react'
 import { matchesBinding, type ResolvedKeybindings } from '../../../shared/keybindings'
 
 export interface ViewerSlide {
@@ -198,19 +199,37 @@ export function SlideViewer({
         )}
       </div>
       <div className="slide-viewer-controls">
-        <button onClick={() => onNavigate(slides[index - 1].page)} disabled={index <= 0}>
-          Prev
-        </button>
-        <span>
-          Slide {current.page} of {slides.length}
-        </span>
+        <div className="slide-viewer-nav">
+          <button
+            className="slide-viewer-nav-button"
+            onClick={() => onNavigate(slides[index - 1].page)}
+            disabled={index <= 0}
+          >
+            <ChevronLeft size={16} aria-hidden="true" />
+            Prev
+          </button>
+          <span className="slide-viewer-position">
+            Slide {current.page} of {slides.length}
+          </span>
+          <button
+            className="slide-viewer-nav-button"
+            onClick={() => onNavigate(slides[index + 1].page)}
+            disabled={index >= slides.length - 1}
+          >
+            Next
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
         <button
-          onClick={() => onNavigate(slides[index + 1].page)}
-          disabled={index >= slides.length - 1}
+          className="slide-viewer-snip-button"
+          onClick={() => setSnipMode((value) => !value)}
+          aria-pressed={snipMode}
         >
-          Next
-        </button>
-        <button onClick={() => setSnipMode((value) => !value)} aria-pressed={snipMode}>
+          {snipMode ? (
+            <X size={16} aria-hidden="true" />
+          ) : (
+            <Scissors size={16} aria-hidden="true" />
+          )}
           {snipMode ? 'Cancel snip' : 'Snip'}
         </button>
       </div>

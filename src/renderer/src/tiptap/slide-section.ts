@@ -1,4 +1,6 @@
 import { Node, mergeAttributes } from '@tiptap/core'
+import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 export interface SlideSectionAttrs {
   page: number
@@ -8,6 +10,26 @@ export interface SlideSectionAttrs {
   imageUrl: string
   extractedText: string
   bookmarked: boolean
+}
+
+// Marks the section the cursor is in with a CSS class, so the student can
+// see at a glance which slide they're typing under. A decoration only
+// changes how the section is drawn - it's never part of the document, so it
+// can't end up in the saved Markdown.
+function activeSectionDecorations(state: EditorState): DecorationSet {
+  const { $from } = state.selection
+
+  for (let depth = $from.depth; depth > 0; depth--) {
+    const node = $from.node(depth)
+    if (node.type.name === 'slideSection') {
+      const start = $from.before(depth)
+      return DecorationSet.create(state.doc, [
+        Decoration.node(start, start + node.nodeSize, { class: 'slide-section-active' })
+      ])
+    }
+  }
+
+  return DecorationSet.empty
 }
 
 // Holds one slide's image and extracted text as fixed, non-editable
@@ -34,6 +56,15 @@ export const SlideSection = Node.create({
       extractedText: { default: '' },
       bookmarked: { default: false }
     }
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey('activeSlideSection'),
+        props: { decorations: activeSectionDecorations }
+      })
+    ]
   },
 
   parseHTML() {

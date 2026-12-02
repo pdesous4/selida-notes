@@ -32,7 +32,7 @@ test('continuous mode (the default) starts every slide empty until you snip some
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   // Continuous is the default - import without touching the mode radios.
   await expect(window.getByLabel(/Continuous notes/)).toBeChecked()
-  await window.getByRole('button', { name: 'Import PDF deck' }).click()
+  await window.getByRole('button', { name: 'Import slide deck' }).click()
   await expect(window.locator('.slide-viewer-controls')).toContainText('Slide 1 of', {
     timeout: 150_000
   })

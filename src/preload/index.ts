@@ -6,6 +6,7 @@ import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
 import type { ApplyDeckUpdateResult } from '../shared/update-types'
+import type { ThemePreference } from '../shared/theme'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
@@ -18,6 +19,8 @@ const api = {
     ipcRenderer.invoke('library:getLastOpenedDeck'),
   setLastOpenedDeck: (deck: LastOpenedDeck): Promise<void> =>
     ipcRenderer.invoke('library:setLastOpenedDeck', deck),
+  getDeckPage: (notesPath: string): Promise<number | null> =>
+    ipcRenderer.invoke('library:getDeckPage', notesPath),
   renameCourse: (coursePath: string, newName: string): Promise<string> =>
     ipcRenderer.invoke('library:renameCourse', coursePath, newName),
   deleteCourse: (coursePath: string): Promise<void> =>
@@ -30,7 +33,9 @@ const api = {
     ipcRenderer.invoke('library:search', libraryRoot, query),
   listLibraryBookmarks: (libraryRoot: string): Promise<LibraryBookmark[]> =>
     ipcRenderer.invoke('library:listBookmarks', libraryRoot),
-  pickPdfFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickPdfFile'),
+  pickDeckFile: (): Promise<string | null> => ipcRenderer.invoke('import:pickDeckFile'),
+  convertToPdf: (presentationPath: string): Promise<string> =>
+    ipcRenderer.invoke('import:convertToPdf', presentationPath),
   readFileBytes: (filePath: string): Promise<Uint8Array> =>
     ipcRenderer.invoke('import:readFileBytes', filePath),
   importDeck: (request: ImportDeckRequest): Promise<ImportDeckResult> =>
@@ -64,7 +69,10 @@ const api = {
   notifyFlushed: (): void => ipcRenderer.send('app:flushed'),
   getKeybindingOverrides: (): Promise<KeybindingOverrides> =>
     ipcRenderer.invoke('keybindings:getOverrides'),
-  getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath')
+  getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath'),
+  getThemePreference: (): Promise<ThemePreference> => ipcRenderer.invoke('theme:get'),
+  setThemePreference: (theme: ThemePreference): Promise<void> =>
+    ipcRenderer.invoke('theme:set', theme)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
