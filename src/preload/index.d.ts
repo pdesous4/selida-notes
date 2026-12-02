@@ -33,6 +33,7 @@ interface SelidaAPI {
   clearRecoverySnapshot: (notesPath: string) => Promise<void>
   exportDeck: (notesPath: string) => Promise<string>
   exportCourse: (coursePath: string) => Promise<string>
+  showInExplorer: (targetPath: string) => Promise<void>
   applyDeckUpdate: (
     notesPath: string,
     pdfPath: string,

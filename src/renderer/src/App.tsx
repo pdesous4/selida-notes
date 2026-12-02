@@ -535,6 +535,16 @@ function App(): React.JSX.Element {
     handleOpenDeck(coursePath, notesPath, page)
   }
 
+  async function handleShowInExplorer(targetPath: string): Promise<void> {
+    try {
+      await window.api.showInExplorer(targetPath)
+    } catch (error) {
+      showToast(
+        `Couldn't show this in Explorer: ${error instanceof Error ? error.message : String(error)}`
+      )
+    }
+  }
+
   async function handleExportCourse(coursePath: string): Promise<void> {
     // If the currently open deck belongs to this course, flush it first so
     // the export reflects whatever's currently typed there too.
@@ -944,6 +954,7 @@ function App(): React.JSX.Element {
           onOpenDeck={handleOpenDeck}
           onImportNewDeck={handleShowImport}
           onExportCourse={handleExportCourse}
+          onShowInExplorer={handleShowInExplorer}
           onOpenLibraryReview={() => handleOpenLibraryReview(screen.libraryRoot)}
         />
         {libraryBookmarks !== null && (

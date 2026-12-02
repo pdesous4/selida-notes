@@ -15,6 +15,7 @@ import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-wr
 import { readNotesFile, writeNotesFile, saveNoteImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
+import { showInExplorer } from './show-in-explorer'
 import { applyDeckUpdate } from './update-writer'
 import { convertPresentationToPdf } from './pptx-convert'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
@@ -157,6 +158,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   ipcMain.handle('export:course', (_event, coursePath: string): Promise<string> =>
     exportCourse(coursePath)
+  )
+
+  ipcMain.handle('library:showInExplorer', (_event, targetPath: string): Promise<void> =>
+    showInExplorer(targetPath)
   )
 
   ipcMain.handle(
