@@ -23,3 +23,10 @@ export function pdfFileNameFor(filePath: string): string {
   const stem = extension ? name.slice(0, -extension.length) : name
   return `${stem}.pdf`
 }
+
+// Any file the app can import as a slide deck: a PDF, or a PowerPoint file
+// it converts to one. Used to tell a dropped deck apart from anything else
+// dropped on the window.
+export function isDeckFile(filePath: string): boolean {
+  return extensionOf(filePath) === '.pdf' || isPresentationFile(filePath)
+}

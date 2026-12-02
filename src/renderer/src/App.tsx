@@ -5,6 +5,7 @@ import { NotesEditor } from './components/NotesEditor'
 import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
 import {
   Download,
+  FileText,
   FileUp,
   FolderOpen,
   GalleryVertical,
@@ -26,6 +27,7 @@ import { RecoveryPrompt } from './components/RecoveryPrompt'
 import { UpdateDeckConfirm } from './components/UpdateDeckConfirm'
 import { Toast } from './components/Toast'
 import { ScreenCard } from './components/ScreenCard'
+import { useDeckFileDrop } from './hooks/use-deck-file-drop'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
@@ -180,6 +182,9 @@ function App(): React.JSX.Element {
   const [courseLocked, setCourseLocked] = useState(false)
   const [mode, setMode] = useState<CaptureMode>('continuous')
   const [importStatus, setImportStatus] = useState<ImportStatus>({ kind: 'idle' })
+  // A deck file dropped onto the window, waiting on the import screen in
+  // place of the file dialog. Null when the file will be picked as usual.
+  const [droppedDeckPath, setDroppedDeckPath] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [slidesHidden, setSlidesHidden] = useState(false)
   const [slideViewerWidth, setSlideViewerWidth] = useState(loadSlideViewerWidth)
@@ -260,6 +265,29 @@ function App(): React.JSX.Element {
     setToast(message)
     toastTimerRef.current = setTimeout(() => setToast(null), 6000)
   }, [])
+
+  // Dropping a PDF or PowerPoint file anywhere on the window opens the
+  // import screen with it already chosen. Only once there's a library to
+  // import into, and never while an import is already running.
+  const importRunning =
+    importStatus.kind === 'converting' ||
+    importStatus.kind === 'rendering' ||
+    importStatus.kind === 'writing'
+  const canDropDeck =
+    (screen.kind === 'home' || screen.kind === 'import' || screen.kind === 'editor') &&
+    !importRunning
+  const deckDragActive = useDeckFileDrop({
+    onDeckDropped: canDropDeck ? handleDeckFileDropped : null,
+    onError: showToast
+  })
+  const deckDropOverlay = deckDragActive && (
+    <div className="deck-drop-overlay" aria-hidden="true">
+      <div className="deck-drop-overlay-card">
+        <FileUp size={28} />
+        Drop to import this slide deck
+      </div>
+    </div>
+  )
 
   useEffect(() => {
     async function init(): Promise<void> {
@@ -424,7 +452,7 @@ function App(): React.JSX.Element {
     const libraryRoot = screen.libraryRoot
 
     try {
-      const deckPath = await window.api.pickDeckFile()
+      const deckPath = droppedDeckPath ?? (await window.api.pickDeckFile())
       if (!deckPath) return
 
       // A PowerPoint deck is converted to PDF first; from here on it's
@@ -456,6 +484,7 @@ function App(): React.JSX.Element {
       deckInfoRef.current = deckInfoFrom(editorScreen)
       setCurrentPage(editorScreen.slides[0]?.page ?? 1)
       setImportStatus({ kind: 'idle' })
+      setDroppedDeckPath(null)
       previousScreenRef.current = null
       setHasPreviousScreen(false)
       setScreen(editorScreen)
@@ -852,10 +881,27 @@ function App(): React.JSX.Element {
     setCourse(presetCourse ?? '')
     setCourseLocked(presetCourse !== undefined)
     setImportStatus({ kind: 'idle' })
+    setDroppedDeckPath(null)
     setScreen({ kind: 'import', libraryRoot })
   }
 
+  // A deck dropped onto the window: the import screen, with the file
+  // already chosen and the course you're in filled in (still editable, so
+  // it can go into another course). Already on the import screen, it just
+  // replaces the chosen file and keeps what's been typed.
+  async function handleDeckFileDropped(deckPath: string): Promise<void> {
+    if (screen.kind === 'import') {
+      setDroppedDeckPath(deckPath)
+      return
+    }
+    const currentCourse = screen.kind === 'editor' ? screen.course : ''
+    await handleShowImport()
+    setCourse(currentCourse)
+    setDroppedDeckPath(deckPath)
+  }
+
   function handleCancelImport(): void {
+    setDroppedDeckPath(null)
     const previous = previousScreenRef.current
     if (!previous) return
     if (previous.kind === 'editor') deckInfoRef.current = deckInfoFrom(previous)
@@ -908,6 +954,7 @@ function App(): React.JSX.Element {
           />
         )}
         {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+        {deckDropOverlay}
       </>
     )
   }
@@ -915,6 +962,26 @@ function App(): React.JSX.Element {
   if (screen.kind === 'import') {
     return (
       <ScreenCard title="Import a slide deck" tagline="A PDF or PowerPoint file from your course.">
+        {deckDropOverlay}
+        {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+        {droppedDeckPath && (
+          // A deck dropped onto the window: Import uses this file instead of
+          // asking for one. Clearing it goes back to the file dialog.
+          <div className="dropped-deck">
+            <span className="field-label">Slide deck</span>
+            <div className="dropped-deck-row">
+              <FileText size={18} className="dropped-deck-icon" aria-hidden="true" />
+              <span className="dropped-deck-name">{baseName(droppedDeckPath)}</span>
+              <button
+                type="button"
+                className="dropped-deck-clear"
+                onClick={() => setDroppedDeckPath(null)}
+              >
+                Choose another file
+              </button>
+            </div>
+          </div>
+        )}
         <label className="field-label" htmlFor="import-course">
           Course
         </label>
@@ -1082,6 +1149,7 @@ function App(): React.JSX.Element {
         />
       )}
       {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
+      {deckDropOverlay}
       <div className="editor-panes" ref={editorPanesRef}>
         <SlideViewer
           slides={screen.slides}

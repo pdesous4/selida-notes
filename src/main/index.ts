@@ -57,6 +57,14 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  // By default a file dropped onto the window replaces the whole app with
+  // that file (a PDF opens in Chromium's viewer). The renderer handles
+  // drops itself (see use-deck-file-drop.ts), but the app's page should
+  // never be navigated away from, so refuse it here too.
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url !== mainWindow.webContents.getURL()) event.preventDefault()
+  })
+
   // A renderer crash (not a normal close - 'clean-exit' is excluded below)
   // would otherwise leave a permanently blank, dead window with no way back
   // short of relaunching the whole app. Reloading re-runs the normal
