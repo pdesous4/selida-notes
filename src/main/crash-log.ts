@@ -36,7 +36,3 @@ export async function appendCrashLog(message: string): Promise<void> {
     // nothing more we can safely do from inside a crash handler.
   }
 }
-
-export function crashLogFilePath(): string {
-  return crashLogPath()
-}
