@@ -33,14 +33,25 @@ export function goToSlideSection(editor: Editor, page: number): void {
   const selection = TextSelection.near(editor.state.doc.resolve(end - 1), -1)
   editor.view.dispatch(editor.state.tr.setSelection(selection))
   editor.view.focus()
-  centerCursorInView(editor)
+  const sectionElement = editor.view.nodeDOM(section.pos)
+  scrollToCursor(editor, sectionElement instanceof HTMLElement ? sectionElement : null)
 }
+
+// Gap kept between the pane's top edge and the section's "SLIDE N" label.
+const SECTION_TOP_MARGIN = 12
 
 // ProseMirror's own scrollIntoView only scrolls as little as possible, which
 // leaves the cursor on the very top or bottom edge of the notes pane - easy
-// to miss, so changing slides could look like nothing happened. Centering
-// the cursor makes the jump obvious.
-function centerCursorInView(editor: Editor): void {
+// to miss, so changing slides could look like nothing happened. So this
+// aims to centre the cursor, with two limits:
+//
+// - The cursor sits at the end of the section, below the slide image, so
+//   centring it alone pushed the section's own "SLIDE N" label off the top.
+//   Scroll less if needed, so the label stays in view.
+// - If the section is too tall for both to fit, the cursor wins - it's
+//   where you're typing - but it's kept in the top three quarters of the
+//   pane, not on the bottom edge.
+function scrollToCursor(editor: Editor, section: HTMLElement | null): void {
   const { view } = editor
   const scroller = view.dom.closest<HTMLElement>('.notes-editor-scroll')
   if (scroller === null) return
@@ -48,7 +59,21 @@ function centerCursorInView(editor: Editor): void {
   const cursor = view.coordsAtPos(view.state.selection.head)
   const box = scroller.getBoundingClientRect()
   const cursorMiddle = (cursor.top + cursor.bottom) / 2
-  scroller.scrollTop += cursorMiddle - (box.top + box.height / 2)
+
+  // How far to scroll down (negative scrolls up) to centre the cursor.
+  let scrollBy = cursorMiddle - (box.top + box.height / 2)
+
+  if (section !== null) {
+    // The furthest down we can scroll with the section's top still visible.
+    const keepLabelVisible = section.getBoundingClientRect().top - (box.top + SECTION_TOP_MARGIN)
+    // The least we must scroll for the cursor to sit no lower than 3/4 down.
+    const keepCursorVisible = cursor.bottom - (box.top + box.height * 0.75)
+    if (scrollBy > keepLabelVisible) {
+      scrollBy = Math.max(keepLabelVisible, keepCursorVisible)
+    }
+  }
+
+  scroller.scrollTop += scrollBy
 }
 
 // Which slide section the cursor is currently inside, so the slide viewer
