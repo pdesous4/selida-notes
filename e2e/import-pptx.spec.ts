@@ -34,6 +34,12 @@ test('a PowerPoint deck is converted to PDF and then imported like any PDF', asy
   const pptxPath = join(tmpdir(), 'Week 5.pptx')
   await stubDialogs(app, libraryRoot, pptxPath)
 
+  // The app registers its IPC handlers in the same tick it creates the
+  // window, after an async config read. Waiting for the window first means
+  // the handler below is replaced, not registered ahead of the app's own -
+  // which would make the app's registration throw and skip the rest.
+  const window = await app.firstWindow()
+
   // CI machines have neither PowerPoint nor LibreOffice, so the converter
   // itself is replaced: it records what it was asked to convert and hands
   // back an existing fixture PDF. The real conversion is covered below.
@@ -47,7 +53,6 @@ test('a PowerPoint deck is converted to PDF and then imported like any PDF', asy
     })
   }, LECTURE_3)
 
-  const window = await app.firstWindow()
   await window.getByRole('button', { name: 'Choose library folder' }).click()
   await window.getByPlaceholder('Course name (e.g. CS101)').fill('CS4451')
   await window.getByRole('button', { name: 'Import slide deck' }).click()
