@@ -48,7 +48,10 @@ export function SlideOutline({
               aria-label={`Slide ${slide.page}`}
               onClick={() => onJumpToSlide(slide.page)}
             >
-              <img src={slide.imageUrl} alt="" />
+              {/* Lazy, so opening the outline of a long deck only decodes
+                  the thumbnails in view - decoding all 150 full-size slide
+                  images up front took ~0.65s (spec.md backlog item 33). */}
+              <img src={slide.imageUrl} alt="" loading="lazy" decoding="async" />
               <span aria-hidden="true">{slide.page}</span>
             </button>
           ))}
