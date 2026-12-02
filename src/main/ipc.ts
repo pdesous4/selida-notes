@@ -1,7 +1,14 @@
-import { ipcMain, dialog, app, BrowserWindow } from 'electron'
+import { ipcMain, dialog, app, BrowserWindow, nativeTheme } from 'electron'
 import { promises as fs } from 'fs'
 import { join, basename, extname } from 'path'
-import { getLibraryRoot, setLibraryRoot, getLastOpenedDeck, setLastOpenedDeck } from './config'
+import {
+  getLibraryRoot,
+  setLibraryRoot,
+  getLastOpenedDeck,
+  setLastOpenedDeck,
+  getThemePreference,
+  setThemePreference
+} from './config'
 import { importDeck } from './import-writer'
 import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
 import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
@@ -18,6 +25,7 @@ import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
+import { isThemePreference, type ThemePreference } from '../shared/theme'
 
 export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:getRoot', () => getLibraryRoot())
@@ -163,4 +171,15 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle('keybindings:getFilePath', (): string => keybindingsFilePath())
+
+  ipcMain.handle('theme:get', (): Promise<ThemePreference> => getThemePreference())
+
+  // Setting nativeTheme.themeSource is what actually switches the theme:
+  // Chromium then reports the chosen scheme to the page's
+  // prefers-color-scheme media query, so the CSS needs no separate toggle.
+  ipcMain.handle('theme:set', async (_event, theme: unknown): Promise<void> => {
+    if (!isThemePreference(theme)) throw new Error(`Unknown theme: ${String(theme)}`)
+    nativeTheme.themeSource = theme
+    await setThemePreference(theme)
+  })
 }

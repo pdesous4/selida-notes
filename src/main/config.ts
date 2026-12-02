@@ -2,10 +2,12 @@ import { app } from 'electron'
 import { join } from 'path'
 import { promises as fs } from 'fs'
 import type { LastOpenedDeck } from '../shared/deck'
+import { isThemePreference, type ThemePreference } from '../shared/theme'
 
 interface AppConfig {
   libraryRoot?: string
   lastOpenedDeck?: LastOpenedDeck
+  theme?: ThemePreference
 }
 
 function configPath(): string {
@@ -51,4 +53,16 @@ export async function clearLastOpenedDeck(): Promise<void> {
   const config = await readConfig()
   delete config.lastOpenedDeck
   await writeConfig(config)
+}
+
+// Falls back to following Windows for a missing or hand-edited bad value,
+// rather than failing to start over a cosmetic setting.
+export async function getThemePreference(): Promise<ThemePreference> {
+  const config = await readConfig()
+  return isThemePreference(config.theme) ? config.theme : 'system'
+}
+
+export async function setThemePreference(theme: ThemePreference): Promise<void> {
+  const config = await readConfig()
+  await writeConfig({ ...config, theme })
 }

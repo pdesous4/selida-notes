@@ -1,3 +1,4 @@
+import { ChevronRight, Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { DeckSummary } from '../../../shared/deck'
 
 interface CourseDeckListProps {
@@ -14,47 +15,6 @@ interface CourseDeckListProps {
   onDeleteCourse: (courseName: string) => void
   onRenameDeck: (deck: DeckSummary) => void
   onDeleteDeck: (deck: DeckSummary) => void
-}
-
-function PlusIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path fill="currentColor" d="M7 1h2v6h6v2H9v6H7V9H1V7h6V1Z" />
-    </svg>
-  )
-}
-
-function PencilIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M11.3 1.3a1 1 0 0 1 1.4 0l2 2a1 1 0 0 1 0 1.4l-8 8-3.7 1 1-3.7 8-8Zm.3 1.8-7 7-.4 1.6 1.6-.4 7-7-1.2-1.2Z"
-      />
-    </svg>
-  )
-}
-
-function TrashIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M6 1.5h4l.5 1H14v1H2v-1h3.5l.5-1ZM3.5 5h9l-.6 8.6a1 1 0 0 1-1 .9H5.1a1 1 0 0 1-1-.9L3.5 5Zm2 1.5.4 7h1l-.3-7h-1.1Zm2.5 0v7h1v-7h-1Zm2.5 0-.3 7h1l.4-7h-1.1Z"
-      />
-    </svg>
-  )
-}
-
-function ExportIcon(): React.JSX.Element {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M7.25 1h1.5v7.69l2.1-2.1 1.06 1.06L8 11.56l-3.91-3.9 1.06-1.07 2.1 2.1V1ZM2 11h1.5v2.5h9V11H14v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3Z"
-      />
-    </svg>
-  )
 }
 
 // Pure rendering, used by the full-page HomeScreen (see use-course-browser.ts
@@ -93,7 +53,7 @@ export function CourseDeckList({
                   }`}
                   aria-hidden="true"
                 >
-                  &#9656;
+                  <ChevronRight size={14} />
                 </span>
                 {courseName}
               </button>
@@ -104,7 +64,7 @@ export function CourseDeckList({
                   title="Add a deck"
                   onClick={() => onAddDeck(courseName)}
                 >
-                  <PlusIcon />
+                  <Plus size={15} aria-hidden="true" />
                 </button>
                 <button
                   className="course-deck-list-icon-button"
@@ -112,7 +72,7 @@ export function CourseDeckList({
                   title="Rename"
                   onClick={() => onRenameCourse(courseName)}
                 >
-                  <PencilIcon />
+                  <Pencil size={15} aria-hidden="true" />
                 </button>
                 <button
                   className="course-deck-list-icon-button"
@@ -120,7 +80,7 @@ export function CourseDeckList({
                   title="Export all decks to one file"
                   onClick={() => onExportCourse(courseName)}
                 >
-                  <ExportIcon />
+                  <Download size={15} aria-hidden="true" />
                 </button>
                 <button
                   className="course-deck-list-icon-button course-deck-list-icon-button-delete"
@@ -128,7 +88,7 @@ export function CourseDeckList({
                   title="Delete"
                   onClick={() => onDeleteCourse(courseName)}
                 >
-                  <TrashIcon />
+                  <Trash2 size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -159,7 +119,7 @@ export function CourseDeckList({
                           title="Rename"
                           onClick={() => onRenameDeck(deck)}
                         >
-                          <PencilIcon />
+                          <Pencil size={15} aria-hidden="true" />
                         </button>
                         <button
                           className="course-deck-list-icon-button course-deck-list-icon-button-delete"
@@ -167,7 +127,7 @@ export function CourseDeckList({
                           title="Delete"
                           onClick={() => onDeleteDeck(deck)}
                         >
-                          <TrashIcon />
+                          <Trash2 size={15} aria-hidden="true" />
                         </button>
                       </div>
                     </div>

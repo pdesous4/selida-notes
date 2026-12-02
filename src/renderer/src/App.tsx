@@ -3,7 +3,17 @@ import type { Editor, JSONContent } from '@tiptap/core'
 import { renderPdfSlides } from './lib/pdf-import'
 import { NotesEditor } from './components/NotesEditor'
 import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
+import {
+  Download,
+  House,
+  LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Star
+} from 'lucide-react'
 import { HotkeysGuide } from './components/HotkeysGuide'
+import { ThemeToggle } from './components/ThemeToggle'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
 import { SlideOutline } from './components/SlideOutline'
@@ -888,28 +898,51 @@ function App(): React.JSX.Element {
           floating, they covered the first line of notes whenever the window
           was narrower than the toolbar plus the slide panel. */}
       <div className="editor-toolbar">
-        <button className="home-button" onClick={handleGoHome}>
+        <button className="toolbar-button home-button" onClick={handleGoHome}>
+          <House size={16} aria-hidden="true" />
           Home
         </button>
+        <span className="toolbar-divider" aria-hidden="true" />
         <button
-          className="slide-panel-toggle"
+          className="toolbar-button slide-panel-toggle"
           onClick={() => setSlidesHidden((value) => !value)}
           aria-pressed={slidesHidden}
         >
+          {slidesHidden ? (
+            <PanelLeftOpen size={16} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={16} aria-hidden="true" />
+          )}
           {slidesHidden ? 'Show slides' : 'Hide slides'}
         </button>
-        <button className="review-mode-trigger" onClick={handleOpenReview}>
-          Review
-        </button>
-        <button className="slide-outline-trigger" onClick={() => setOutlineOpen(true)}>
+        <button
+          className="toolbar-button slide-outline-trigger"
+          onClick={() => setOutlineOpen(true)}
+        >
+          <LayoutGrid size={16} aria-hidden="true" />
           Outline
         </button>
-        <button className="export-deck-trigger" onClick={handleExportDeck}>
-          Export
+        <button className="toolbar-button review-mode-trigger" onClick={handleOpenReview}>
+          <Star size={16} aria-hidden="true" />
+          Review
         </button>
-        <button className="update-deck-trigger" onClick={handleUpdateDeck}>
+        <span className="toolbar-title" title={`${screen.course} / ${screen.deck}`}>
+          <span className="toolbar-title-course">{screen.course}</span>
+          <span className="toolbar-title-separator" aria-hidden="true">
+            /
+          </span>
+          {screen.deck}
+        </span>
+        <button className="toolbar-button update-deck-trigger" onClick={handleUpdateDeck}>
+          <RefreshCw size={16} aria-hidden="true" />
           Update deck
         </button>
+        <button className="toolbar-button export-deck-trigger" onClick={handleExportDeck}>
+          <Download size={16} aria-hidden="true" />
+          Export
+        </button>
+        <span className="toolbar-divider" aria-hidden="true" />
+        <ThemeToggle />
         <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       </div>
       {reviewPages !== null && (

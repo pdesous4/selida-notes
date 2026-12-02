@@ -73,5 +73,9 @@ test('changing slides scrolls the notes so the cursor is centered, not on the ed
   expect(await cursorOffsetFromCenter(window)).toBeLessThan(tolerance)
   expect(await pane.evaluate((el) => el.scrollTop)).toBeLessThan(scrolledTo12)
 
+  // The section being typed in is marked, and only that one.
+  await expect(window.locator('.slide-section-active')).toHaveCount(1)
+  await expect(window.locator('#slide-section-9')).toHaveClass(/slide-section-active/)
+
   await app.close()
 })

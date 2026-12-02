@@ -113,11 +113,11 @@ test('inline math: $$ shortcut, Ctrl+Shift+E with suggestions, click to edit, Es
   await latexInput.fill('5$')
   await expect(popover).toContainText('can’t contain')
   await expect(popover.getByRole('button', { name: 'Done' })).toBeDisabled()
-  await window.locator('.slide-viewer-controls').click()
+  await window.locator('.slide-viewer-position').click()
   await expect(popover).toBeVisible()
   await latexInput.fill('x^3')
   // ...and clicking away with valid LaTeX saves it.
-  await window.locator('.slide-viewer-controls').click()
+  await window.locator('.slide-viewer-position').click()
   await expect(popover).toBeHidden()
 
   await app.close()

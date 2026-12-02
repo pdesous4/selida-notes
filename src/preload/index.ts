@@ -6,6 +6,7 @@ import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
 import type { ApplyDeckUpdateResult } from '../shared/update-types'
+import type { ThemePreference } from '../shared/theme'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
@@ -66,7 +67,10 @@ const api = {
   notifyFlushed: (): void => ipcRenderer.send('app:flushed'),
   getKeybindingOverrides: (): Promise<KeybindingOverrides> =>
     ipcRenderer.invoke('keybindings:getOverrides'),
-  getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath')
+  getKeybindingsFilePath: (): Promise<string> => ipcRenderer.invoke('keybindings:getFilePath'),
+  getThemePreference: (): Promise<ThemePreference> => ipcRenderer.invoke('theme:get'),
+  setThemePreference: (theme: ThemePreference): Promise<void> =>
+    ipcRenderer.invoke('theme:set', theme)
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to

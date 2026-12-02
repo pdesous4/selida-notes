@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { NotebookPen, Plus, Search, Star } from 'lucide-react'
 import type { DeckSummary } from '../../../shared/deck'
 import type { SearchResult } from '../../../shared/search'
 import { CourseDeckList } from './CourseDeckList'
@@ -6,6 +7,7 @@ import { SearchResults } from './SearchResults'
 import { useCourseBrowser } from '../hooks/use-course-browser'
 import { RenamePrompt } from './RenamePrompt'
 import { ConfirmDeletePrompt } from './ConfirmDeletePrompt'
+import { ThemeToggle } from './ThemeToggle'
 import { joinPath, baseName } from '../lib/join-path'
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -138,14 +140,26 @@ export function HomeScreen({
 
   return (
     <div className="home-screen">
-      <h1>Selida Notes</h1>
-      <input
-        type="search"
-        className="home-search-input"
-        placeholder="Search your notes..."
-        value={query}
-        onChange={(event) => handleQueryChange(event.target.value)}
-      />
+      <header className="home-header">
+        <span className="home-logo" aria-hidden="true">
+          <NotebookPen size={20} />
+        </span>
+        <div className="home-header-text">
+          <h1>Selida Notes</h1>
+          <p className="home-tagline">Your lecture notes, slide by slide.</p>
+        </div>
+        <ThemeToggle />
+      </header>
+      <div className="home-search">
+        <Search size={16} className="home-search-icon" aria-hidden="true" />
+        <input
+          type="search"
+          className="home-search-input"
+          placeholder="Search your notes..."
+          value={query}
+          onChange={(event) => handleQueryChange(event.target.value)}
+        />
+      </div>
       {searchResults !== null ? (
         <SearchResults
           results={searchResults}
@@ -153,12 +167,17 @@ export function HomeScreen({
         />
       ) : (
         <>
-          <button className="course-deck-list-import" onClick={() => onImportNewDeck()}>
-            Import a new deck...
-          </button>
-          <button className="library-review-trigger" onClick={onOpenLibraryReview}>
-            Review starred slides
-          </button>
+          <div className="home-actions">
+            <button className="course-deck-list-import" onClick={() => onImportNewDeck()}>
+              <Plus size={16} aria-hidden="true" />
+              Import a new deck...
+            </button>
+            <button className="library-review-trigger" onClick={onOpenLibraryReview}>
+              <Star size={16} aria-hidden="true" />
+              Review starred slides
+            </button>
+          </div>
+          <h2 className="home-section-label">Courses</h2>
           <CourseDeckList
             courses={courses}
             decksByCourse={decksByCourse}

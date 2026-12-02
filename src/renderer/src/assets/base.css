@@ -12,18 +12,22 @@
 }
 
 /* Light is the default (no system preference, or an explicit light one);
-   dark overrides it under the media query below. The app has no in-app
-   toggle (yet) - this follows prefers-color-scheme only, which Chromium
-   (and so Electron) already tracks against the OS setting with no extra
-   wiring needed on the app's side. */
-:root {
-  --ev-c-gray-1: #d1d5db;
-  --ev-c-gray-2: #e5e7eb;
-  --ev-c-gray-3: #f3f4f6;
+   dark overrides it under the media query below. Both follow
+   prefers-color-scheme, which Chromium (and so Electron) tracks against the
+   OS setting - or against the in-app Light/Dark choice, which the main
+   process applies through nativeTheme.themeSource (see ThemeToggle.tsx).
 
-  --ev-c-text-1: rgba(17, 17, 20, 0.92);
-  --ev-c-text-2: rgba(17, 17, 20, 0.6);
-  --ev-c-text-3: rgba(17, 17, 20, 0.38);
+   The palette is warm on purpose (paper and charcoal rather than cool
+   grey), with one amber accent for the things that should catch the eye:
+   primary actions, the current slide, and the section being typed in. */
+:root {
+  --ev-c-gray-1: #d5cec3;
+  --ev-c-gray-2: #e6e0d6;
+  --ev-c-gray-3: #f1ece5;
+
+  --ev-c-text-1: rgba(30, 24, 16, 0.92);
+  --ev-c-text-2: rgba(30, 24, 16, 0.62);
+  --ev-c-text-3: rgba(30, 24, 16, 0.4);
 
   --ev-button-alt-border: transparent;
   --ev-button-alt-text: var(--ev-c-text-1);
@@ -32,26 +36,53 @@
   --ev-button-alt-hover-text: var(--ev-c-text-1);
   --ev-button-alt-hover-bg: var(--ev-c-gray-2);
 
-  --color-background: var(--ev-c-white);
-  --color-background-soft: var(--ev-c-white-soft);
-  --color-background-mute: var(--ev-c-white-mute);
+  /* The notes page itself. */
+  --color-background: #fffdfa;
+  /* Raised chrome: toolbar, menus, dialogs. */
+  --color-background-soft: #f7f4ef;
+  /* Hairline borders between areas. */
+  --color-background-mute: #ece7df;
+  /* The slide pane, a shade deeper so the slide card stands out on it. */
+  --color-pane: #f1ede6;
 
   --color-text: var(--ev-c-text-1);
+
+  /* Amber fill for primary buttons, with dark text on top. */
+  --color-accent: #eb9a14;
+  --color-accent-hover: #d98a08;
+  --color-accent-contrast: #231603;
+  /* Amber used as text or a thin line on the page background - darker in
+     light mode so it stays readable on near-white. */
+  --color-accent-text: #a35c00;
+  --color-accent-soft: rgba(235, 154, 20, 0.14);
+
+  --shadow-card: 0 1px 2px rgba(60, 40, 10, 0.08), 0 6px 20px rgba(60, 40, 10, 0.1);
+  --shadow-popover: 0 8px 28px rgba(60, 40, 10, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ev-c-gray-1: #515c67;
-    --ev-c-gray-2: #414853;
-    --ev-c-gray-3: #32363f;
+    --ev-c-gray-1: #5a534a;
+    --ev-c-gray-2: #3d3832;
+    --ev-c-gray-3: #2f2b26;
 
-    --ev-c-text-1: rgba(255, 255, 245, 0.86);
-    --ev-c-text-2: rgba(235, 235, 245, 0.6);
-    --ev-c-text-3: rgba(235, 235, 245, 0.38);
+    --ev-c-text-1: rgba(255, 247, 235, 0.9);
+    --ev-c-text-2: rgba(240, 228, 212, 0.62);
+    --ev-c-text-3: rgba(240, 228, 212, 0.38);
 
-    --color-background: var(--ev-c-black);
-    --color-background-soft: var(--ev-c-black-soft);
-    --color-background-mute: var(--ev-c-black-mute);
+    --color-background: #1c1a17;
+    --color-background-soft: #24211d;
+    --color-background-mute: #2e2a25;
+    --color-pane: #161412;
+
+    --color-accent: #f5a524;
+    --color-accent-hover: #ffb84a;
+    --color-accent-contrast: #1f1404;
+    --color-accent-text: #f7b44a;
+    --color-accent-soft: rgba(245, 165, 36, 0.14);
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-popover: 0 10px 32px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -120,6 +151,6 @@ button:disabled {
 }
 
 button:focus-visible {
-  outline: 2px solid var(--ev-c-gray-1);
+  outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }

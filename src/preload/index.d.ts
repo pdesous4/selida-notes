@@ -5,6 +5,7 @@ import type { KeybindingOverrides } from '../shared/keybindings'
 import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
 import type { ApplyDeckUpdateResult } from '../shared/update-types'
+import type { ThemePreference } from '../shared/theme'
 
 interface SelidaAPI {
   getLibraryRoot: () => Promise<string | null>
@@ -40,6 +41,8 @@ interface SelidaAPI {
   notifyFlushed: () => void
   getKeybindingOverrides: () => Promise<KeybindingOverrides>
   getKeybindingsFilePath: () => Promise<string>
+  getThemePreference: () => Promise<ThemePreference>
+  setThemePreference: (theme: ThemePreference) => Promise<void>
 }
 
 declare global {
