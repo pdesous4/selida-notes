@@ -1,6 +1,6 @@
 # Selida Notes: spec
 
-Status: in active development; slices 1-26 of the backlog below are done. Started from a design conversation and updated as each decision was made.
+Status: in active development; slices 1-27 of the backlog below are done. Started from a design conversation and updated as each decision was made.
 
 ## Problem
 
@@ -279,6 +279,8 @@ Added 2026-11-30:
     - **Dialogs:** one shared look - `.modal-panel` on the page colour with the popover shadow, a `.modal-actions` row (secondary first, primary last), and shared `.button-primary` / `.button-danger` / `.text-input` / `.form-error` classes in place of each dialog's own copies. The blue Restore and Update deck buttons are now the amber accent.
     - **Review mode** (deck and library-wide): the slide as a card, the editor's Prev / position / Next pill, and Close / Go to this slide in the actions row. It reuses the pill's `.slide-viewer-nav` classes but not `.slide-viewer-controls` or `.slide-viewer-position`, which e2e tests use to find the editor's own controls.
     - No button labels, aria-labels or placeholders changed. Verified by typecheck, lint, unit tests, and the e2e specs covering these screens (app, import, import-continuous, home-screen, review-mode, library-review-mode, slide-outline, update-deck, accessibility, theme, empty-states, error-surfacing, crash-recovery, crash-resistant-autosave), plus light and dark screenshots of each screen.
+
+27. Keep the slide label in view when changing slides (agreed 2026-12-02, found in the same screenshots). Changing slides centres the cursor in the notes (`tiptap/navigate.ts`), but the cursor sits at the end of its section, below the slide image, so in slide-by-slide decks centring pushed that section's own "SLIDE N" label off the top of the pane. **Done**: it still aims for the centre, but scrolls less when that would hide the section's top. If the section is too tall for both to fit, the cursor wins - it's where you're typing - but it's kept in the top three quarters of the pane rather than on the bottom edge. Verified by a new slide-by-slide test in `e2e/center-on-navigate.spec.ts` (fails on the old code with the label 25px above the pane) alongside the existing continuous-mode centring test, and the other specs that change slides (import, keybindings, per-deck-slide-memory, reopen, review-mode, search, slide-outline).
 
 ## Open questions
 
