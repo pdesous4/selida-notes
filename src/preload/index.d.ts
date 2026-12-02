@@ -6,6 +6,7 @@ import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
 import type { ApplyDeckUpdateResult } from '../shared/update-types'
 import type { ThemePreference } from '../shared/theme'
+import type { AvailableUpdate } from '../shared/version-check'
 
 interface SelidaAPI {
   getLibraryRoot: () => Promise<string | null>
@@ -48,6 +49,8 @@ interface SelidaAPI {
   getPathForFile: (file: File) => string
   getZoomFactor: () => Promise<number>
   resetZoom: () => Promise<void>
+  getAvailableUpdate: () => Promise<AvailableUpdate | null>
+  dismissUpdate: (version: string) => Promise<void>
   onZoomChanged: (callback: (factor: number) => void) => () => void
 }
 

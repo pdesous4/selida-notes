@@ -17,6 +17,8 @@ import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } fr
 import { exportDeck, exportCourse } from './export-writer'
 import { showInExplorer } from './show-in-explorer'
 import { applyZoom } from './zoom'
+import { getAvailableUpdate, dismissUpdate } from './update-check'
+import type { AvailableUpdate } from '../shared/version-check'
 import { DEFAULT_ZOOM } from '../shared/zoom'
 import { applyDeckUpdate } from './update-writer'
 import { convertPresentationToPdf } from './pptx-convert'
@@ -168,6 +170,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
 
   // Whole-app zoom - the keys and mouse wheel are handled in main/zoom.ts;
   // these are for the page's "110%" indicator, which resets on click.
+  ipcMain.handle('update:getAvailable', (): Promise<AvailableUpdate | null> => getAvailableUpdate())
+  ipcMain.handle('update:dismiss', (_event, version: string): Promise<void> =>
+    dismissUpdate(String(version))
+  )
+
   ipcMain.handle('zoom:get', (event): number => event.sender.getZoomFactor())
   ipcMain.handle('zoom:reset', (event): Promise<void> => applyZoom(event.sender, DEFAULT_ZOOM))
 

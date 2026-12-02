@@ -5,6 +5,7 @@ import type { LastOpenedDeck } from '../shared/deck'
 import { isThemePreference, type ThemePreference } from '../shared/theme'
 import { withDeckPage, type DeckPages } from './deck-pages'
 import { savedZoomOrDefault } from '../shared/zoom'
+import type { AvailableUpdate } from '../shared/version-check'
 import { writeFileAtomic } from './fs-atomic'
 
 export interface AppConfig {
@@ -14,6 +15,11 @@ export interface AppConfig {
   deckPages?: DeckPages
   // Whole-app zoom factor (1 = 100%), see main/zoom.ts.
   zoom?: number
+  // The "new version available" check (see main/update-check.ts): when it
+  // last asked GitHub, what it found, and a version the student dismissed.
+  lastUpdateCheck?: number
+  availableUpdate?: AvailableUpdate
+  dismissedUpdateVersion?: string
 }
 
 function configPath(): string {

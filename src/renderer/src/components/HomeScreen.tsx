@@ -9,6 +9,7 @@ import { RenamePrompt } from './RenamePrompt'
 import { ConfirmDeletePrompt } from './ConfirmDeletePrompt'
 import { ThemeToggle } from './ThemeToggle'
 import { ZoomIndicator } from './ZoomIndicator'
+import { UpdateNotice } from './UpdateNotice'
 import { joinPath, baseName } from '../lib/join-path'
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -156,6 +157,7 @@ export function HomeScreen({
         <ZoomIndicator />
         <ThemeToggle />
       </header>
+      <UpdateNotice />
       <div className="home-search">
         <Search size={16} className="home-search-icon" aria-hidden="true" />
         <input

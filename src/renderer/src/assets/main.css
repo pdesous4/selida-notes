@@ -1599,3 +1599,48 @@ body {
   font-size: 16px;
   font-weight: 600;
 }
+
+/* "Version X is available" on Home (UpdateNotice.tsx). */
+.update-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--color-accent);
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  font-size: 13px;
+}
+
+.update-notice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-notice-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.update-notice-link:hover {
+  background: var(--color-accent-hover);
+}
+
+.update-notice-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  color: var(--ev-c-text-2);
+}
