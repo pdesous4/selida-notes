@@ -3,6 +3,14 @@ import { Keyboard } from 'lucide-react'
 import { KEYBINDING_ACTIONS, type ResolvedKeybindings } from '../../../shared/keybindings'
 import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
+// Shortcuts that work everywhere but aren't keybindings.json entries (see
+// main/zoom.ts), listed after the configurable ones so they're findable.
+const FIXED_SHORTCUTS = [
+  { label: 'Zoom in', keys: 'Ctrl++' },
+  { label: 'Zoom out', keys: 'Ctrl+-' },
+  { label: 'Reset zoom', keys: 'Ctrl+0' }
+]
+
 interface HotkeysGuideProps {
   keybindings: ResolvedKeybindings
   configFilePath: string | null
@@ -34,6 +42,12 @@ function HotkeysGuideDialog({
             <li key={action.id}>
               <span>{action.label}</span>
               <kbd>{keybindings[action.id]}</kbd>
+            </li>
+          ))}
+          {FIXED_SHORTCUTS.map(({ label, keys }) => (
+            <li key={label}>
+              <span>{label}</span>
+              <kbd>{keys}</kbd>
             </li>
           ))}
         </ul>

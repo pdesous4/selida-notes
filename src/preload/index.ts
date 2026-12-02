@@ -78,7 +78,16 @@ const api = {
   // The path on disk of a file dropped onto the window. Pages no longer
   // get it from the File object itself, so this asks Electron. Empty for a
   // File that isn't on disk (e.g. one built in memory).
-  getPathForFile: (file: File): string => webUtils.getPathForFile(file)
+  getPathForFile: (file: File): string => webUtils.getPathForFile(file),
+  // Whole-app zoom (see main/zoom.ts): the current factor, a reset to 100%,
+  // and a subscription to changes made with the keys or mouse wheel.
+  getZoomFactor: (): Promise<number> => ipcRenderer.invoke('zoom:get'),
+  resetZoom: (): Promise<void> => ipcRenderer.invoke('zoom:reset'),
+  onZoomChanged: (callback: (factor: number) => void): (() => void) => {
+    const listener = (_event: unknown, factor: number): void => callback(factor)
+    ipcRenderer.on('zoom:changed', listener)
+    return () => ipcRenderer.removeListener('zoom:changed', listener)
+  }
 }
 
 // Use `contextBridge` APIs to expose Electron APIs to
