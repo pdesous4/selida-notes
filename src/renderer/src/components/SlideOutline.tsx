@@ -53,9 +53,11 @@ export function SlideOutline({
             </button>
           ))}
         </div>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
+        <div className="modal-actions">
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        </div>
       </div>
     </div>
   )

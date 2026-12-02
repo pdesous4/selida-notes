@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LibraryBookmark } from '../../../shared/review'
 import { toAssetUrl } from '../../../shared/asset-url'
 import { slideAssetFileName } from '../../../shared/slide-asset-path'
@@ -62,37 +63,46 @@ export function LibraryReviewMode({
               alt={`Slide ${current.page}`}
               className="review-mode-image"
             />
-            <div className="review-mode-controls">
+            {/* Same Prev / position / Next pill as the editor's slide pane. */}
+            <div className="slide-viewer-nav">
               <button
                 type="button"
+                className="slide-viewer-nav-button"
                 onClick={() => setIndex((value) => value - 1)}
                 disabled={index <= 0}
               >
+                <ChevronLeft size={16} aria-hidden="true" />
                 Prev
               </button>
-              <span>
+              <span className="review-mode-position">
                 Starred {index + 1} of {bookmarks.length}
               </span>
               <button
                 type="button"
+                className="slide-viewer-nav-button"
                 onClick={() => setIndex((value) => value + 1)}
                 disabled={index >= bookmarks.length - 1}
               >
                 Next
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
+          </>
+        )}
+        <div className="modal-actions">
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+          {current && (
             <button
               type="button"
-              className="review-mode-jump"
+              className="button-primary"
               onClick={() => onOpenSlide(current.coursePath, current.notesPath, current.page)}
             >
               Go to this slide
             </button>
-          </>
-        )}
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
+          )}
+        </div>
       </div>
     </div>
   )

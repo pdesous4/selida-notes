@@ -4,14 +4,98 @@ body {
   overflow: hidden;
 }
 
+/* Full-window screens outside the editor and Home (first run, loading,
+   import, error fallback): a card centred on the slide pane's deeper
+   colour - see ScreenCard.tsx. Scrolls on its own, like Home, since body
+   is overflow: hidden. */
 .app-placeholder {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100vh;
-  text-align: center;
+  overflow-y: auto;
+  padding: 24px 16px;
+  background: var(--color-pane);
+}
+
+.screen-card {
+  width: min(520px, 100%);
+  /* auto margins rather than centring alone, so a card taller than the
+     window scrolls from its top instead of being cut off above. */
+  margin: auto;
+  padding: 28px;
+  background: var(--color-background);
+  border: 1px solid var(--color-background-mute);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+}
+
+.screen-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.screen-card-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.screen-card-text {
+  color: var(--ev-c-text-2);
+}
+
+.screen-card-actions {
+  display: flex;
+  justify-content: flex-end;
   gap: 8px;
+  margin-top: 20px;
+}
+
+/* Form pieces shared by the import screen and the dialogs. */
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ev-c-text-2);
+}
+
+.text-input {
+  width: 100%;
+  padding: 9px 12px;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-background-mute);
+  border-radius: 8px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.text-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.text-input:disabled {
+  color: var(--ev-c-text-2);
+}
+
+.field-hint {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--ev-c-text-3);
+  word-break: break-all;
+}
+
+.form-error {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #e05252;
 }
 
 .editor-screen {
@@ -594,25 +678,39 @@ body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(2px);
+  background: rgba(20, 14, 6, 0.45);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 100;
 }
 
+/* Dialogs sit on the page colour (not the toolbar's raised one) as a card,
+   the same way the slide and the Home course list do. */
 .modal-panel {
-  background: var(--color-background-soft);
-  border: 1px solid var(--ev-c-gray-2);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
-  padding: 24px;
+  background: var(--color-background);
+  border: 1px solid var(--color-background-mute);
+  border-radius: 14px;
+  box-shadow: var(--shadow-popover);
+  padding: 22px 24px 20px;
 }
 
 .modal-panel h2 {
-  margin-bottom: 16px;
-  font-size: 16px;
+  margin-bottom: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* The button row at the bottom of every dialog: secondary first, the
+   primary (accent) or destructive (red) action last, on the right. */
+.modal-actions {
+  align-self: stretch;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .hotkeys-guide-panel {
@@ -646,28 +744,41 @@ body {
 }
 
 .review-mode-panel {
-  width: min(600px, 90vw);
+  width: min(640px, 90vw);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
+.review-mode-panel h2 {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
+/* The slide as a card on a deeper well, like the editor's slide pane. */
 .review-mode-image {
   max-width: 100%;
-  max-height: 60vh;
+  max-height: 58vh;
   object-fit: contain;
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
 }
 
-.review-mode-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.review-mode-position {
+  padding: 0 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ev-c-text-2);
 }
 
 .review-mode-empty {
+  align-self: stretch;
   text-align: center;
-  color: var(--color-text);
+  padding: 24px 12px;
+  color: var(--ev-c-text-2);
+  background: var(--color-background-soft);
+  border-radius: 10px;
 }
 
 .slide-outline-panel {
@@ -701,7 +812,7 @@ body {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: contain;
-  background: var(--ev-c-black);
+  background: var(--color-pane);
   border-radius: 4px;
   pointer-events: none;
 }
@@ -730,7 +841,108 @@ body {
 .import-course-locked-hint {
   font-size: 13px;
   color: var(--ev-c-text-2);
-  margin: -8px 0 8px;
+  margin-top: 6px;
+}
+
+/* Notes mode: two real radio inputs, each drawn as a selectable card. */
+.capture-mode-choice {
+  border: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.capture-mode-choice legend {
+  /* Floating a legend turns it into an ordinary grid item, so it can span
+     both columns above the two cards. */
+  float: left;
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.capture-mode-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-background-mute);
+  border-radius: 10px;
+  background: var(--color-background-soft);
+  cursor: pointer;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease;
+}
+
+.capture-mode-option:hover {
+  border-color: var(--ev-c-gray-1);
+}
+
+/* The radio itself stays in the layout's corner rather than hidden, so the
+   state is still obvious without colour. */
+.capture-mode-option input {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.capture-mode-option:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.capture-mode-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.capture-mode-icon {
+  color: var(--color-accent-text);
+  margin-bottom: 4px;
+}
+
+.capture-mode-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.capture-mode-description {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ev-c-text-2);
+}
+
+.import-status {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--ev-c-text-2);
+}
+
+.import-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+  border: none;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ev-c-gray-3);
+  appearance: none;
+}
+
+.import-progress::-webkit-progress-bar {
+  background: var(--ev-c-gray-3);
+}
+
+.import-progress::-webkit-progress-value {
+  background: var(--color-accent);
+  transition: width 0.15s ease;
 }
 
 /* <CourseDeckList>, used only by the full-page HomeScreen (there used to
@@ -771,10 +983,13 @@ body {
   border-color: var(--color-background-mute);
 }
 
+/* A subtitle under "Starred slides", since a library-wide review has no
+   single open deck to leave implicit. */
 .library-review-location {
+  align-self: flex-start;
+  margin-top: -10px;
   font-size: 13px;
   color: var(--ev-c-text-2);
-  margin-bottom: 8px;
 }
 
 /* The course list sits on one card. */
@@ -1198,97 +1413,27 @@ body {
   background: var(--ev-c-gray-3);
 }
 
+/* Dialogs. Every modal shares .modal-panel and .modal-actions; the
+   per-dialog classes below only set a width and any one-off spacing. */
+
 .rename-prompt-panel {
-  width: min(360px, 90vw);
-}
-
-.rename-prompt-panel label {
-  display: block;
-  font-size: 13px;
-  color: var(--ev-c-text-2);
-  margin-bottom: 8px;
-}
-
-.rename-prompt-panel input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px;
-  margin-bottom: 8px;
-  background: var(--ev-c-gray-3);
-  border: 1px solid var(--ev-c-gray-2);
-  border-radius: 4px;
-  color: var(--color-text);
-}
-
-.rename-prompt-error,
-.confirm-delete-error {
-  color: #e05252;
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-
-.rename-prompt-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  width: min(380px, 90vw);
 }
 
 .confirm-delete-panel {
   width: min(400px, 90vw);
 }
 
-.confirm-delete-panel p {
-  color: var(--ev-c-text-2);
-  margin-bottom: 16px;
-}
-
-.confirm-delete-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.confirm-delete-button {
-  background: #e05252;
-  border-color: #e05252;
-  color: white;
-}
-
-.confirm-delete-button:hover {
-  background: #c94545;
-  border-color: #c94545;
-}
-
 .recovery-prompt-panel {
   width: min(420px, 90vw);
-}
-
-.recovery-prompt-panel p {
-  color: var(--ev-c-text-2);
-  margin-bottom: 16px;
-}
-
-.recovery-prompt-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.recovery-prompt-restore {
-  background: #6aa8ff;
-  border-color: #6aa8ff;
-  color: #1b1b1f;
-}
-
-.recovery-prompt-restore:hover {
-  background: #4f8fe8;
-  border-color: #4f8fe8;
 }
 
 .update-deck-confirm-panel {
   width: min(460px, 90vw);
 }
 
+.confirm-delete-panel p,
+.recovery-prompt-panel p,
 .update-deck-confirm-panel p {
   color: var(--ev-c-text-2);
   margin-bottom: 12px;
@@ -1296,27 +1441,4 @@ body {
 
 .update-deck-confirm-backup-note {
   font-size: 13px;
-}
-
-.update-deck-confirm-error {
-  color: #e05252;
-  font-size: 13px;
-}
-
-.update-deck-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.update-deck-confirm-button {
-  background: #6aa8ff;
-  border-color: #6aa8ff;
-  color: #1b1b1f;
-}
-
-.update-deck-confirm-button:hover {
-  background: #4f8fe8;
-  border-color: #4f8fe8;
 }
