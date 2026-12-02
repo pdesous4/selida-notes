@@ -8,6 +8,7 @@ import { useCourseBrowser } from '../hooks/use-course-browser'
 import { RenamePrompt } from './RenamePrompt'
 import { ConfirmDeletePrompt } from './ConfirmDeletePrompt'
 import { ThemeToggle } from './ThemeToggle'
+import { ZoomIndicator } from './ZoomIndicator'
 import { joinPath, baseName } from '../lib/join-path'
 
 const SEARCH_DEBOUNCE_MS = 250
@@ -152,6 +153,7 @@ export function HomeScreen({
           <h1>Selida Notes</h1>
           <p className="home-tagline">Your lecture notes, slide by slide.</p>
         </div>
+        <ZoomIndicator />
         <ThemeToggle />
       </header>
       <div className="home-search">

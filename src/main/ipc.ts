@@ -16,6 +16,8 @@ import { readNotesFile, writeNotesFile, saveNoteImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
 import { showInExplorer } from './show-in-explorer'
+import { applyZoom } from './zoom'
+import { DEFAULT_ZOOM } from '../shared/zoom'
 import { applyDeckUpdate } from './update-writer'
 import { convertPresentationToPdf } from './pptx-convert'
 import { readOrCreateKeybindings, keybindingsFilePath } from './keybindings-file'
@@ -163,6 +165,11 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle('library:showInExplorer', (_event, targetPath: string): Promise<void> =>
     showInExplorer(targetPath)
   )
+
+  // Whole-app zoom - the keys and mouse wheel are handled in main/zoom.ts;
+  // these are for the page's "110%" indicator, which resets on click.
+  ipcMain.handle('zoom:get', (event): number => event.sender.getZoomFactor())
+  ipcMain.handle('zoom:reset', (event): Promise<void> => applyZoom(event.sender, DEFAULT_ZOOM))
 
   ipcMain.handle(
     'deck:applyUpdate',

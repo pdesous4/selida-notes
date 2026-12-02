@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { HotkeysGuide } from './components/HotkeysGuide'
 import { ThemeToggle } from './components/ThemeToggle'
+import { ZoomIndicator } from './components/ZoomIndicator'
 import { HomeScreen } from './components/HomeScreen'
 import { ReviewMode } from './components/ReviewMode'
 import { SlideOutline } from './components/SlideOutline'
@@ -1126,6 +1127,7 @@ function App(): React.JSX.Element {
           Export
         </button>
         <span className="toolbar-divider" aria-hidden="true" />
+        <ZoomIndicator />
         <ThemeToggle />
         <HotkeysGuide keybindings={keybindings} configFilePath={keybindingsFilePath} />
       </div>

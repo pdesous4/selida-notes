@@ -46,6 +46,9 @@ interface SelidaAPI {
   getThemePreference: () => Promise<ThemePreference>
   setThemePreference: (theme: ThemePreference) => Promise<void>
   getPathForFile: (file: File) => string
+  getZoomFactor: () => Promise<number>
+  resetZoom: () => Promise<void>
+  onZoomChanged: (callback: (factor: number) => void) => () => void
 }
 
 declare global {

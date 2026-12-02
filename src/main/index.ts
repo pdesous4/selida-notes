@@ -6,6 +6,7 @@ import { registerIpcHandlers } from './ipc'
 import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from './asset-protocol'
 import { appendCrashLog } from './crash-log'
 import { attachContextMenu } from './context-menu'
+import { attachZoom } from './zoom'
 import { getThemePreference } from './config'
 
 registerAssetProtocolAsPrivileged()
@@ -47,6 +48,7 @@ function createWindow(): BrowserWindow {
   })
 
   attachContextMenu(mainWindow)
+  attachZoom(mainWindow)
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()

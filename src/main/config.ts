@@ -4,12 +4,15 @@ import { promises as fs } from 'fs'
 import type { LastOpenedDeck } from '../shared/deck'
 import { isThemePreference, type ThemePreference } from '../shared/theme'
 import { withDeckPage, type DeckPages } from './deck-pages'
+import { savedZoomOrDefault } from '../shared/zoom'
 
 interface AppConfig {
   libraryRoot?: string
   lastOpenedDeck?: LastOpenedDeck
   theme?: ThemePreference
   deckPages?: DeckPages
+  // Whole-app zoom factor (1 = 100%), see main/zoom.ts.
+  zoom?: number
 }
 
 function configPath(): string {
@@ -91,4 +94,16 @@ export async function getThemePreference(): Promise<ThemePreference> {
 export async function setThemePreference(theme: ThemePreference): Promise<void> {
   const config = await readConfig()
   await writeConfig({ ...config, theme })
+}
+
+// Like the theme, a bad or missing value falls back to 100% rather than
+// failing to start.
+export async function getZoomFactor(): Promise<number> {
+  const config = await readConfig()
+  return savedZoomOrDefault(config.zoom)
+}
+
+export async function setZoomFactor(zoom: number): Promise<void> {
+  const config = await readConfig()
+  await writeConfig({ ...config, zoom })
 }
