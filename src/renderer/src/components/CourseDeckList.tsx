@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Download, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react'
 import type { DeckSummary } from '../../../shared/deck'
 
 interface CourseDeckListProps {
@@ -15,6 +15,8 @@ interface CourseDeckListProps {
   onDeleteCourse: (courseName: string) => void
   onRenameDeck: (deck: DeckSummary) => void
   onDeleteDeck: (deck: DeckSummary) => void
+  onShowCourseInExplorer: (courseName: string) => void
+  onShowDeckInExplorer: (deck: DeckSummary) => void
 }
 
 // Pure rendering, used by the full-page HomeScreen (see use-course-browser.ts
@@ -32,7 +34,9 @@ export function CourseDeckList({
   onRenameCourse,
   onDeleteCourse,
   onRenameDeck,
-  onDeleteDeck
+  onDeleteDeck,
+  onShowCourseInExplorer,
+  onShowDeckInExplorer
 }: CourseDeckListProps): React.JSX.Element {
   return (
     <>
@@ -83,6 +87,14 @@ export function CourseDeckList({
                   <Download size={15} aria-hidden="true" />
                 </button>
                 <button
+                  className="course-deck-list-icon-button"
+                  aria-label={`Show ${courseName} in Explorer`}
+                  title="Show in Explorer"
+                  onClick={() => onShowCourseInExplorer(courseName)}
+                >
+                  <FolderOpen size={15} aria-hidden="true" />
+                </button>
+                <button
                   className="course-deck-list-icon-button course-deck-list-icon-button-delete"
                   aria-label={`Delete ${courseName}`}
                   title="Delete"
@@ -120,6 +132,14 @@ export function CourseDeckList({
                           onClick={() => onRenameDeck(deck)}
                         >
                           <Pencil size={15} aria-hidden="true" />
+                        </button>
+                        <button
+                          className="course-deck-list-icon-button"
+                          aria-label={`Show ${deck.deckName} in Explorer`}
+                          title="Show in Explorer"
+                          onClick={() => onShowDeckInExplorer(deck)}
+                        >
+                          <FolderOpen size={15} aria-hidden="true" />
                         </button>
                         <button
                           className="course-deck-list-icon-button course-deck-list-icon-button-delete"

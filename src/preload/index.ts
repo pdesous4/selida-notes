@@ -55,6 +55,8 @@ const api = {
   exportDeck: (notesPath: string): Promise<string> => ipcRenderer.invoke('export:deck', notesPath),
   exportCourse: (coursePath: string): Promise<string> =>
     ipcRenderer.invoke('export:course', coursePath),
+  showInExplorer: (targetPath: string): Promise<void> =>
+    ipcRenderer.invoke('library:showInExplorer', targetPath),
   applyDeckUpdate: (
     notesPath: string,
     pdfPath: string,

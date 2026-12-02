@@ -25,6 +25,9 @@ interface HomeScreenProps {
   // pre-fills and locks that course name on the import screen.
   onImportNewDeck: (courseName?: string) => void
   onExportCourse: (coursePath: string) => void
+  // A course folder opens in Explorer; a deck's notes file is shown
+  // selected in its folder.
+  onShowInExplorer: (path: string) => void
   onOpenLibraryReview: () => void
 }
 
@@ -42,6 +45,7 @@ export function HomeScreen({
   onOpenDeck,
   onImportNewDeck,
   onExportCourse,
+  onShowInExplorer,
   onOpenLibraryReview
 }: HomeScreenProps): React.JSX.Element {
   const {
@@ -188,6 +192,10 @@ export function HomeScreen({
             onOpenDeck={onOpenDeck}
             onAddDeck={(courseName) => onImportNewDeck(courseName)}
             onExportCourse={(courseName) => onExportCourse(joinPath(libraryRoot, courseName))}
+            onShowCourseInExplorer={(courseName) =>
+              onShowInExplorer(joinPath(libraryRoot, courseName))
+            }
+            onShowDeckInExplorer={(deck) => onShowInExplorer(deck.notesPath)}
             onRenameCourse={(courseName) =>
               openModal({
                 kind: 'renameCourse',
