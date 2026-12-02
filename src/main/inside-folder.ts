@@ -8,3 +8,9 @@ export function isInsideFolder(folder: string, target: string): boolean {
   if (rel.length === 0 || isAbsolute(rel)) return false
   return rel !== '..' && !rel.startsWith(`..${sep}`)
 }
+
+// Whether two paths are the same folder (ignoring a trailing separator,
+// and case on Windows).
+export function isSameFolder(a: string, b: string): boolean {
+  return relative(resolve(a), resolve(b)).length === 0
+}
