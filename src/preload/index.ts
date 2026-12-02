@@ -19,6 +19,8 @@ const api = {
     ipcRenderer.invoke('library:getLastOpenedDeck'),
   setLastOpenedDeck: (deck: LastOpenedDeck): Promise<void> =>
     ipcRenderer.invoke('library:setLastOpenedDeck', deck),
+  getDeckPage: (notesPath: string): Promise<number | null> =>
+    ipcRenderer.invoke('library:getDeckPage', notesPath),
   renameCourse: (coursePath: string, newName: string): Promise<string> =>
     ipcRenderer.invoke('library:renameCourse', coursePath, newName),
   deleteCourse: (coursePath: string): Promise<void> =>

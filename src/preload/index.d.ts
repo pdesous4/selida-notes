@@ -14,6 +14,7 @@ interface SelidaAPI {
   listDecks: (coursePath: string) => Promise<DeckSummary[]>
   getLastOpenedDeck: () => Promise<LastOpenedDeck | null>
   setLastOpenedDeck: (deck: LastOpenedDeck) => Promise<void>
+  getDeckPage: (notesPath: string) => Promise<number | null>
   renameCourse: (coursePath: string, newName: string) => Promise<string>
   deleteCourse: (coursePath: string) => Promise<void>
   renameDeck: (notesPath: string, newName: string) => Promise<string>

@@ -69,6 +69,13 @@ function loadSlideViewerWidth(): number {
   }
 }
 
+// Where to land when a deck opens: the remembered or requested slide if the
+// deck still has it (an Update deck can remove slides), otherwise the first.
+function startPageFor(slides: ViewerSlide[], wanted: number | null | undefined): number {
+  if (wanted != null && slides.some((slide) => slide.page === wanted)) return wanted
+  return slides[0]?.page ?? 1
+}
+
 interface EditorScreen {
   kind: 'editor'
   coursePath: string
@@ -257,7 +264,7 @@ function App(): React.JSX.Element {
         try {
           const editorScreen = await loadDeck(last.coursePath, last.notesPath)
           deckInfoRef.current = deckInfoFrom(editorScreen)
-          const resolvedPage = last.page ?? editorScreen.slides[0]?.page ?? 1
+          const resolvedPage = startPageFor(editorScreen.slides, last.page)
           pendingJumpPageRef.current = resolvedPage
           setCurrentPage(resolvedPage)
           if (editorScreen.recoveryMarkdown !== null) {
@@ -743,13 +750,13 @@ function App(): React.JSX.Element {
     deckInfoRef.current = deckInfoFrom(editorScreen)
 
     // No explicit target (a search result, say) - fall back to wherever you
-    // left off in this particular deck last time, not always slide 1.
-    let resolvedPage = targetPage
-    if (resolvedPage === undefined) {
-      const last = await window.api.getLastOpenedDeck()
-      if (last?.notesPath === notesPath) resolvedPage = last.page
-    }
-    resolvedPage ??= editorScreen.slides[0]?.page ?? 1
+    // left off in this particular deck last time, not always slide 1. Each
+    // deck remembers its own slide (main/deck-pages.ts), so bouncing between
+    // lectures resumes every one of them, not only the last one you had open.
+    const resolvedPage = startPageFor(
+      editorScreen.slides,
+      targetPage ?? (await window.api.getDeckPage(notesPath))
+    )
 
     await window.api.setLastOpenedDeck({ coursePath, notesPath, page: resolvedPage })
     pendingJumpPageRef.current = resolvedPage

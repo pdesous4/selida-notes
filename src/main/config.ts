@@ -3,11 +3,13 @@ import { join } from 'path'
 import { promises as fs } from 'fs'
 import type { LastOpenedDeck } from '../shared/deck'
 import { isThemePreference, type ThemePreference } from '../shared/theme'
+import { withDeckPage, type DeckPages } from './deck-pages'
 
 interface AppConfig {
   libraryRoot?: string
   lastOpenedDeck?: LastOpenedDeck
   theme?: ThemePreference
+  deckPages?: DeckPages
 }
 
 function configPath(): string {
@@ -42,9 +44,33 @@ export async function getLastOpenedDeck(): Promise<LastOpenedDeck | null> {
   return config.lastOpenedDeck ?? null
 }
 
+// Also remembers the page as that deck's own position (see deck-pages.ts),
+// so every existing "about to leave this deck" save keeps the per-deck
+// memory up to date without a second call.
 export async function setLastOpenedDeck(lastOpenedDeck: LastOpenedDeck): Promise<void> {
   const config = await readConfig()
-  await writeConfig({ ...config, lastOpenedDeck })
+  const { notesPath, page } = lastOpenedDeck
+  const deckPages =
+    page === undefined ? config.deckPages : withDeckPage(config.deckPages ?? {}, notesPath, page)
+  await writeConfig({ ...config, lastOpenedDeck, deckPages })
+}
+
+// The slide you were last on in this particular deck, or null if it's
+// never been left before. Falls back to the last-opened-deck record, which
+// is all a config.json written before per-deck memory existed has.
+export async function getDeckPage(notesPath: string): Promise<number | null> {
+  const config = await readConfig()
+  const remembered = config.deckPages?.[notesPath]
+  if (typeof remembered === 'number') return remembered
+  if (config.lastOpenedDeck?.notesPath === notesPath) return config.lastOpenedDeck.page ?? null
+  return null
+}
+
+// Applies one of deck-pages.ts' rename/delete helpers to the stored map.
+export async function updateDeckPages(update: (pages: DeckPages) => DeckPages): Promise<void> {
+  const config = await readConfig()
+  if (!config.deckPages) return
+  await writeConfig({ ...config, deckPages: update(config.deckPages) })
 }
 
 // Used when the last-opened deck (or its course) is renamed or deleted, so

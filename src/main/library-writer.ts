@@ -2,7 +2,18 @@ import { join, basename, extname, dirname } from 'path'
 import { promises as fs } from 'fs'
 import { shell } from 'electron'
 import { parseNotesDocument, sanitizeFileNamePart } from '../notes-format'
-import { getLastOpenedDeck, setLastOpenedDeck, clearLastOpenedDeck } from './config'
+import {
+  getLastOpenedDeck,
+  setLastOpenedDeck,
+  clearLastOpenedDeck,
+  updateDeckPages
+} from './config'
+import {
+  renameDeckInPages,
+  deleteDeckFromPages,
+  renameCourseInPages,
+  deleteCourseFromPages
+} from './deck-pages'
 
 async function pathExists(path: string): Promise<boolean> {
   try {
@@ -40,6 +51,7 @@ export async function renameCourse(coursePath: string, newName: string): Promise
   }
 
   await fs.rename(coursePath, newCoursePath)
+  await updateDeckPages((pages) => renameCourseInPages(pages, coursePath, newCoursePath))
 
   const last = await getLastOpenedDeck()
   if (last?.coursePath === coursePath) {
@@ -55,6 +67,7 @@ export async function renameCourse(coursePath: string, newName: string): Promise
 
 export async function deleteCourse(coursePath: string): Promise<void> {
   await trashIfExists(coursePath)
+  await updateDeckPages((pages) => deleteCourseFromPages(pages, coursePath))
 
   const last = await getLastOpenedDeck()
   if (last?.coursePath === coursePath) await clearLastOpenedDeck()
@@ -76,6 +89,7 @@ export async function renameDeck(notesPath: string, newName: string): Promise<st
   }
 
   await fs.rename(notesPath, newNotesPath)
+  await updateDeckPages((pages) => renameDeckInPages(pages, notesPath, newNotesPath))
 
   const last = await getLastOpenedDeck()
   if (last?.notesPath === notesPath) {
@@ -105,6 +119,7 @@ export async function deleteDeck(notesPath: string): Promise<void> {
   }
 
   await trashIfExists(notesPath)
+  await updateDeckPages((pages) => deleteDeckFromPages(pages, notesPath))
 
   if (assetPrefix) {
     const assetsPath = join(coursePath, 'assets')

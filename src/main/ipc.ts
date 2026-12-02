@@ -6,6 +6,7 @@ import {
   setLibraryRoot,
   getLastOpenedDeck,
   setLastOpenedDeck,
+  getDeckPage,
   getThemePreference,
   setThemePreference
 } from './config'
@@ -94,6 +95,8 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle('library:getLastOpenedDeck', () => getLastOpenedDeck())
+
+  ipcMain.handle('library:getDeckPage', (_event, notesPath: string) => getDeckPage(notesPath))
 
   ipcMain.handle('library:setLastOpenedDeck', (_event, deck: LastOpenedDeck) =>
     setLastOpenedDeck(deck)
