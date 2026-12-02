@@ -7,6 +7,7 @@ import type { SearchResult } from '../shared/search'
 import type { LibraryBookmark } from '../shared/review'
 import type { ApplyDeckUpdateResult } from '../shared/update-types'
 import type { ThemePreference } from '../shared/theme'
+import type { AvailableUpdate } from '../shared/version-check'
 
 const api = {
   getLibraryRoot: (): Promise<string | null> => ipcRenderer.invoke('library:getRoot'),
@@ -83,6 +84,10 @@ const api = {
   // and a subscription to changes made with the keys or mouse wheel.
   getZoomFactor: (): Promise<number> => ipcRenderer.invoke('zoom:get'),
   resetZoom: (): Promise<void> => ipcRenderer.invoke('zoom:reset'),
+  // The "new version available" notice on Home (see main/update-check.ts).
+  getAvailableUpdate: (): Promise<AvailableUpdate | null> =>
+    ipcRenderer.invoke('update:getAvailable'),
+  dismissUpdate: (version: string): Promise<void> => ipcRenderer.invoke('update:dismiss', version),
   onZoomChanged: (callback: (factor: number) => void): (() => void) => {
     const listener = (_event: unknown, factor: number): void => callback(factor)
     ipcRenderer.on('zoom:changed', listener)

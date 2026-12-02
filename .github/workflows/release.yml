@@ -1,0 +1,64 @@
+name: Release
+
+# Pushing a version tag (e.g. v0.2.0) builds the Windows installer and
+# publishes it as a GitHub Release - which is also what the app's "new
+# version available" notice checks (see src/main/update-check.ts).
+# How to cut a release is in README.md under "Releasing".
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write # to create the release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The installer's version comes from package.json, so a tag that
+      # doesn't match it would publish a release under the wrong number.
+      - name: Check the tag matches package.json
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run e2e
+
+      # Unsigned for now (decided 2026-12-02), so Windows SmartScreen warns
+      # on install - see README.md. --publish never: the release is created
+      # by the next step, not by electron-builder.
+      - name: Build the installer
+        run: npm run build:win -- --publish never
+
+      - name: Create the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*-setup.exe \
+            --title "Selida Notes $GITHUB_REF_NAME" \
+            --generate-notes
+
+      - name: Upload Playwright results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7

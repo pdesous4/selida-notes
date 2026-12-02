@@ -5,14 +5,21 @@ import type { LastOpenedDeck } from '../shared/deck'
 import { isThemePreference, type ThemePreference } from '../shared/theme'
 import { withDeckPage, type DeckPages } from './deck-pages'
 import { savedZoomOrDefault } from '../shared/zoom'
+import type { AvailableUpdate } from '../shared/version-check'
+import { writeFileAtomic } from './fs-atomic'
 
-interface AppConfig {
+export interface AppConfig {
   libraryRoot?: string
   lastOpenedDeck?: LastOpenedDeck
   theme?: ThemePreference
   deckPages?: DeckPages
   // Whole-app zoom factor (1 = 100%), see main/zoom.ts.
   zoom?: number
+  // The "new version available" check (see main/update-check.ts): when it
+  // last asked GitHub, what it found, and a version the student dismissed.
+  lastUpdateCheck?: number
+  availableUpdate?: AvailableUpdate
+  dismissedUpdateVersion?: string
 }
 
 function configPath(): string {
@@ -28,8 +35,25 @@ export async function readConfig(): Promise<AppConfig> {
   }
 }
 
-export async function writeConfig(config: AppConfig): Promise<void> {
-  await fs.writeFile(configPath(), JSON.stringify(config, null, 2), 'utf-8')
+// Every change to config.json goes through here, one at a time. Each
+// setting is saved by reading the whole file, changing one field and
+// writing it all back, so two saves overlapping (say, the zoom and the
+// last-opened slide while the app closes) could otherwise each write back
+// the other's stale copy and silently lose a setting. The write itself is
+// atomic, like the notes', so a crash mid-write can't leave the file
+// half-written.
+let pendingUpdate: Promise<void> = Promise.resolve()
+
+export function updateConfig(change: (config: AppConfig) => AppConfig): Promise<void> {
+  const run = async (): Promise<void> => {
+    const updated = change(await readConfig())
+    await writeFileAtomic(configPath(), Buffer.from(JSON.stringify(updated, null, 2), 'utf-8'))
+  }
+  // Run after the previous update whether it succeeded or not, and hand
+  // this one's own outcome back to its caller.
+  const result = pendingUpdate.then(run, run)
+  pendingUpdate = result.catch(() => {})
+  return result
 }
 
 export async function getLibraryRoot(): Promise<string | null> {
@@ -37,9 +61,8 @@ export async function getLibraryRoot(): Promise<string | null> {
   return config.libraryRoot ?? null
 }
 
-export async function setLibraryRoot(libraryRoot: string): Promise<void> {
-  const config = await readConfig()
-  await writeConfig({ ...config, libraryRoot })
+export function setLibraryRoot(libraryRoot: string): Promise<void> {
+  return updateConfig((config) => ({ ...config, libraryRoot }))
 }
 
 export async function getLastOpenedDeck(): Promise<LastOpenedDeck | null> {
@@ -50,12 +73,13 @@ export async function getLastOpenedDeck(): Promise<LastOpenedDeck | null> {
 // Also remembers the page as that deck's own position (see deck-pages.ts),
 // so every existing "about to leave this deck" save keeps the per-deck
 // memory up to date without a second call.
-export async function setLastOpenedDeck(lastOpenedDeck: LastOpenedDeck): Promise<void> {
-  const config = await readConfig()
-  const { notesPath, page } = lastOpenedDeck
-  const deckPages =
-    page === undefined ? config.deckPages : withDeckPage(config.deckPages ?? {}, notesPath, page)
-  await writeConfig({ ...config, lastOpenedDeck, deckPages })
+export function setLastOpenedDeck(lastOpenedDeck: LastOpenedDeck): Promise<void> {
+  return updateConfig((config) => {
+    const { notesPath, page } = lastOpenedDeck
+    const deckPages =
+      page === undefined ? config.deckPages : withDeckPage(config.deckPages ?? {}, notesPath, page)
+    return { ...config, lastOpenedDeck, deckPages }
+  })
 }
 
 // The slide you were last on in this particular deck, or null if it's
@@ -70,18 +94,16 @@ export async function getDeckPage(notesPath: string): Promise<number | null> {
 }
 
 // Applies one of deck-pages.ts' rename/delete helpers to the stored map.
-export async function updateDeckPages(update: (pages: DeckPages) => DeckPages): Promise<void> {
-  const config = await readConfig()
-  if (!config.deckPages) return
-  await writeConfig({ ...config, deckPages: update(config.deckPages) })
+export function updateDeckPages(update: (pages: DeckPages) => DeckPages): Promise<void> {
+  return updateConfig((config) =>
+    config.deckPages ? { ...config, deckPages: update(config.deckPages) } : config
+  )
 }
 
 // Used when the last-opened deck (or its course) is renamed or deleted, so
 // a stale path isn't left behind for the next launch to fail on.
-export async function clearLastOpenedDeck(): Promise<void> {
-  const config = await readConfig()
-  delete config.lastOpenedDeck
-  await writeConfig(config)
+export function clearLastOpenedDeck(): Promise<void> {
+  return updateConfig((config) => ({ ...config, lastOpenedDeck: undefined }))
 }
 
 // Falls back to following Windows for a missing or hand-edited bad value,
@@ -91,9 +113,8 @@ export async function getThemePreference(): Promise<ThemePreference> {
   return isThemePreference(config.theme) ? config.theme : 'system'
 }
 
-export async function setThemePreference(theme: ThemePreference): Promise<void> {
-  const config = await readConfig()
-  await writeConfig({ ...config, theme })
+export function setThemePreference(theme: ThemePreference): Promise<void> {
+  return updateConfig((config) => ({ ...config, theme }))
 }
 
 // Like the theme, a bad or missing value falls back to 100% rather than
@@ -103,7 +124,6 @@ export async function getZoomFactor(): Promise<number> {
   return savedZoomOrDefault(config.zoom)
 }
 
-export async function setZoomFactor(zoom: number): Promise<void> {
-  const config = await readConfig()
-  await writeConfig({ ...config, zoom })
+export function setZoomFactor(zoom: number): Promise<void> {
+  return updateConfig((config) => ({ ...config, zoom }))
 }

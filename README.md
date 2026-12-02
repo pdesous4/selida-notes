@@ -53,6 +53,14 @@ e2e/             Playwright tests that launch the real app
 docs/            Spec, design decisions, and the notes file format
 ```
 
+## Installing
+
+Download `selida-notes-<version>-setup.exe` from the [latest release](https://github.com/pdesous4/selida-notes/releases/latest) and run it. Windows 10 or 11 is required.
+
+The installer isn't code-signed yet, so Windows SmartScreen will say "Windows protected your PC". Choose **More info**, then **Run anyway**. You only need to do this once per version.
+
+Once installed, the app checks for a newer release at most once a day and, if there is one, shows a notice on the Home screen with a link to download it. Nothing is downloaded or installed automatically.
+
 ## Development
 
 Requires Node.js 22+ on Windows.
@@ -68,6 +76,16 @@ npm run build:win    # Windows installer
 ```
 
 The end-to-end tests generate their own small slide decks (`e2e/fixtures.ts`), so they need no PDFs of your own.
+
+### Releasing
+
+1. Bump `version` in `package.json` (e.g. to `0.2.0`), commit, and merge to `main`.
+2. Tag that commit with the same version and push the tag:
+   ```bash
+   git tag v0.2.0
+   git push origin v0.2.0
+   ```
+3. The [Release workflow](.github/workflows/release.yml) checks that the tag matches `package.json`, runs every check, builds the installer, and publishes a GitHub Release with it attached. Installed copies see the new version on their next daily check.
 
 ## Design docs
 

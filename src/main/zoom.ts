@@ -42,8 +42,11 @@ function zoomKeyFor(input: Input): ZoomKey | null {
 // for the next launch.
 export async function applyZoom(webContents: WebContents, factor: number): Promise<void> {
   webContents.setZoomFactor(factor)
-  webContents.send('zoom:changed', factor)
+  // Saved before the page is told, so whenever the indicator shows a
+  // level, that level is already on disk - quitting right after zooming
+  // can't lose it.
   await setZoomFactor(factor)
+  webContents.send('zoom:changed', factor)
 }
 
 export function attachZoom(window: BrowserWindow): void {
