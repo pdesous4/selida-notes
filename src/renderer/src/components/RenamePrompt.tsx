@@ -40,24 +40,27 @@ export function RenamePrompt({
         onSubmit={submit}
       >
         <h2>{title}</h2>
-        <label htmlFor="rename-input">New name</label>
+        <label className="field-label" htmlFor="rename-input">
+          New name
+        </label>
         <input
           id="rename-input"
+          className="text-input"
           type="text"
           autoFocus
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
         {error && (
-          <p role="alert" className="rename-prompt-error">
+          <p role="alert" className="form-error">
             {error}
           </p>
         )}
-        <div className="rename-prompt-actions">
+        <div className="modal-actions">
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" disabled={name.trim().length === 0}>
+          <button type="submit" className="button-primary" disabled={name.trim().length === 0}>
             Save
           </button>
         </div>

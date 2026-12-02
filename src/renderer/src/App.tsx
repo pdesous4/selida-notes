@@ -5,7 +5,11 @@ import { NotesEditor } from './components/NotesEditor'
 import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
 import {
   Download,
+  FileUp,
+  FolderOpen,
+  GalleryVertical,
   House,
+  PenLine,
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,6 +25,7 @@ import { LibraryReviewMode } from './components/LibraryReviewMode'
 import { RecoveryPrompt } from './components/RecoveryPrompt'
 import { UpdateDeckConfirm } from './components/UpdateDeckConfirm'
 import { Toast } from './components/Toast'
+import { ScreenCard } from './components/ScreenCard'
 import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
@@ -806,20 +811,25 @@ function App(): React.JSX.Element {
 
   if (screen.kind === 'loading') {
     return (
-      <div className="app-placeholder">
-        <h1>Selida Notes</h1>
-        <p>Loading...</p>
-      </div>
+      <ScreenCard title="Selida Notes">
+        <p className="screen-card-text">Loading...</p>
+      </ScreenCard>
     )
   }
 
   if (screen.kind === 'choose-library') {
     return (
-      <div className="app-placeholder">
-        <h1>Selida Notes</h1>
-        <p>Choose a folder where your courses and notes will be stored.</p>
-        <button onClick={chooseLibraryRoot}>Choose library folder</button>
-      </div>
+      <ScreenCard title="Selida Notes" tagline="Your lecture notes, slide by slide.">
+        <p className="screen-card-text">
+          Choose a folder where your courses and notes will be stored.
+        </p>
+        <div className="screen-card-actions">
+          <button className="button-primary" onClick={chooseLibraryRoot}>
+            <FolderOpen size={16} aria-hidden="true" />
+            Choose library folder
+          </button>
+        </div>
+      </ScreenCard>
     )
   }
 
@@ -849,11 +859,14 @@ function App(): React.JSX.Element {
 
   if (screen.kind === 'import') {
     return (
-      <div className="app-placeholder">
-        <h1>Selida Notes</h1>
-        <p>Library: {screen.libraryRoot}</p>
+      <ScreenCard title="Import a slide deck" tagline="A PDF or PowerPoint file from your course.">
+        <label className="field-label" htmlFor="import-course">
+          Course
+        </label>
         <input
+          id="import-course"
           type="text"
+          className="text-input"
           placeholder="Course name (e.g. CS101)"
           value={course}
           onChange={(e) => setCourse(e.target.value)}
@@ -861,8 +874,10 @@ function App(): React.JSX.Element {
         />
         {courseLocked && <p className="import-course-locked-hint">Adding a deck to {course}.</p>}
         <fieldset className="capture-mode-choice">
-          <legend>Notes mode</legend>
-          <label>
+          <legend className="field-label">Notes mode</legend>
+          {/* Real radio inputs inside each card, so the choice stays
+              keyboard-operable and labelled; the card is just their look. */}
+          <label className="capture-mode-option">
             <input
               type="radio"
               name="capture-mode"
@@ -870,9 +885,13 @@ function App(): React.JSX.Element {
               checked={mode === 'continuous'}
               onChange={() => setMode('continuous')}
             />
-            Continuous notes - starts empty; snip what you want from a slide
+            <PenLine size={18} className="capture-mode-icon" aria-hidden="true" />
+            <span className="capture-mode-title">Continuous notes</span>
+            <span className="capture-mode-description">
+              Starts empty; snip what you want from a slide.
+            </span>
           </label>
-          <label>
+          <label className="capture-mode-option">
             <input
               type="radio"
               name="capture-mode"
@@ -880,22 +899,47 @@ function App(): React.JSX.Element {
               checked={mode === 'slide-by-slide'}
               onChange={() => setMode('slide-by-slide')}
             />
-            Slide by slide - every slide&apos;s image
+            <GalleryVertical size={18} className="capture-mode-icon" aria-hidden="true" />
+            <span className="capture-mode-title">Slide by slide</span>
+            <span className="capture-mode-description">
+              Every slide&apos;s image, ready to annotate.
+            </span>
           </label>
         </fieldset>
-        <button onClick={startImport} disabled={course.trim().length === 0}>
-          Import slide deck
-        </button>
-        {hasPreviousScreen && <button onClick={handleCancelImport}>Cancel</button>}
-        {importStatus.kind === 'converting' && <p>Converting PowerPoint file to PDF...</p>}
+        <div className="screen-card-actions">
+          {hasPreviousScreen && <button onClick={handleCancelImport}>Cancel</button>}
+          <button
+            className="button-primary"
+            onClick={startImport}
+            disabled={course.trim().length === 0}
+          >
+            <FileUp size={16} aria-hidden="true" />
+            Import slide deck
+          </button>
+        </div>
+        <p className="field-hint">Library: {screen.libraryRoot}</p>
+        {importStatus.kind === 'converting' && (
+          <p className="import-status">Converting PowerPoint file to PDF...</p>
+        )}
         {importStatus.kind === 'rendering' && (
-          <p>
-            Rendering slide {importStatus.page} of {importStatus.total || '?'}...
+          <div className="import-status">
+            <p>
+              Rendering slide {importStatus.page} of {importStatus.total || '?'}...
+            </p>
+            <progress
+              className="import-progress"
+              value={importStatus.page}
+              max={importStatus.total || undefined}
+            />
+          </div>
+        )}
+        {importStatus.kind === 'writing' && <p className="import-status">Writing notes file...</p>}
+        {importStatus.kind === 'error' && (
+          <p role="alert" className="form-error">
+            Error: {importStatus.message}
           </p>
         )}
-        {importStatus.kind === 'writing' && <p>Writing notes file...</p>}
-        {importStatus.kind === 'error' && <p role="alert">Error: {importStatus.message}</p>}
-      </div>
+      </ScreenCard>
     )
   }
 

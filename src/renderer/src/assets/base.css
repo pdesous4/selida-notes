@@ -154,3 +154,31 @@ button:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
+
+/* The one action a screen or dialog is for. */
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-accent-contrast);
+}
+
+/* An action that deletes something. */
+.button-danger {
+  font-weight: 600;
+  background: #e05252;
+  color: white;
+}
+
+.button-danger:hover:not(:disabled) {
+  background: #c94545;
+  color: white;
+}

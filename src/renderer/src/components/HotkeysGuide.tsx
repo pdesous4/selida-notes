@@ -42,7 +42,9 @@ function HotkeysGuideDialog({
             To customize, edit <code>{configFilePath}</code> and restart the app.
           </p>
         )}
-        <button onClick={onClose}>Close</button>
+        <div className="modal-actions">
+          <button onClick={onClose}>Close</button>
+        </div>
       </div>
     </div>
   )

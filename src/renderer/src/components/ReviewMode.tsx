@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ViewerSlide } from './SlideViewer'
 import { useModalFocusTrap } from '../hooks/use-modal-focus-trap'
 
@@ -43,26 +44,38 @@ export function ReviewMode({
         ) : (
           <>
             <img src={slide.imageUrl} alt={`Slide ${page}`} className="review-mode-image" />
-            <div className="review-mode-controls">
-              <button onClick={() => setIndex((value) => value - 1)} disabled={index <= 0}>
+            {/* Same Prev / position / Next pill as the editor's slide pane. */}
+            <div className="slide-viewer-nav">
+              <button
+                className="slide-viewer-nav-button"
+                onClick={() => setIndex((value) => value - 1)}
+                disabled={index <= 0}
+              >
+                <ChevronLeft size={16} aria-hidden="true" />
                 Prev
               </button>
-              <span>
+              <span className="review-mode-position">
                 Starred {index + 1} of {bookmarkedPages.length} (Slide {page})
               </span>
               <button
+                className="slide-viewer-nav-button"
                 onClick={() => setIndex((value) => value + 1)}
                 disabled={index >= bookmarkedPages.length - 1}
               >
                 Next
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
-            <button className="review-mode-jump" onClick={() => onJumpToSlide(page)}>
-              Go to this slide
-            </button>
           </>
         )}
-        <button onClick={onClose}>Close</button>
+        <div className="modal-actions">
+          <button onClick={onClose}>Close</button>
+          {slide && (
+            <button className="button-primary" onClick={() => onJumpToSlide(page)}>
+              Go to this slide
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

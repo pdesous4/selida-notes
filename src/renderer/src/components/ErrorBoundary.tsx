@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { ScreenCard } from './ScreenCard'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -30,15 +31,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render(): ReactNode {
     if (this.state.error) {
       return (
-        <div className="app-placeholder">
-          <h1>Something went wrong</h1>
-          <p>{this.state.error.message}</p>
-          <p>
+        <ScreenCard title="Something went wrong">
+          <p className="form-error">{this.state.error.message}</p>
+          <p className="screen-card-text">
             Your notes are safe - the app saves as you type, and reloading will offer to restore
             anything typed since the last save.
           </p>
-          <button onClick={() => window.location.reload()}>Reload</button>
-        </div>
+          <div className="screen-card-actions">
+            <button className="button-primary" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          </div>
+        </ScreenCard>
       )
     }
     return this.props.children

@@ -51,15 +51,15 @@ export function UpdateDeckConfirm({
           A backup of the current notes file is saved automatically before anything changes.
         </p>
         {error && (
-          <p role="alert" className="update-deck-confirm-error">
+          <p role="alert" className="form-error">
             {error}
           </p>
         )}
-        <div className="update-deck-confirm-actions">
+        <div className="modal-actions">
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="update-deck-confirm-button" onClick={onConfirm}>
+          <button type="button" className="button-primary" onClick={onConfirm}>
             Update deck
           </button>
         </div>

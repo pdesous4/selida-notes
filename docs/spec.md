@@ -1,6 +1,6 @@
 # Selida Notes: spec
 
-Status: in active development; slices 1-25 of the backlog below are done. Started from a design conversation and updated as each decision was made.
+Status: in active development; slices 1-26 of the backlog below are done. Started from a design conversation and updated as each decision was made.
 
 ## Problem
 
@@ -264,7 +264,7 @@ Added 2026-11-30:
     - `main/pptx-convert.ts` does the conversion into one fixed temp folder (`selida-notes-convert`), emptied before each conversion so at most one converted deck is left in temp. Paths reach the PowerShell script through environment variables, never spliced into it. PowerPoint is only quit if the script started it, and LibreOffice runs with a throwaway profile, since a headless conversion otherwise hands off to an already-open LibreOffice window and writes nothing. The file picker (`import:pickDeckFile`, was `pickPdfFile`) accepts `.pdf`, `.pptx` and `.ppt` for both import and Update deck; the import button now reads "Import slide deck".
     - Verified by unit tests (`shared/presentation-file.test.ts`, `main/pptx-convert.test.ts`) and `e2e/import-pptx.spec.ts`: one test replaces the converter with a stub (CI has neither PowerPoint nor LibreOffice), the other builds a real three-slide `.pptx` with PowerPoint and imports it, and is skipped where PowerPoint isn't installed. The LibreOffice path has unit tests for its command but has not been run end to end.
 
-24. Visual refresh, editor and Home first (agreed 2026-12-01, from "the UI is dark and boring"). **Done** for the editor screen and Home; the import screen, dialogs and Review mode are a later pass. Decided: warm amber accent, a Light / Dark / Match Windows switch (see "Theme" above), and `lucide-react` for icons (ISC license - permissive, but flagged since it's not MIT/Apache 2.0).
+24. Visual refresh, editor and Home first (agreed 2026-12-01, from "the UI is dark and boring"). **Done** for the editor screen and Home; the import screen, dialogs and Review mode followed in item 26. Decided: warm amber accent, a Light / Dark / Match Windows switch (see "Theme" above), and `lucide-react` for icons (ISC license - permissive, but flagged since it's not MIT/Apache 2.0).
     - **Toolbar:** borderless icon-and-label buttons instead of filled grey boxes, grouped by dividers (Home | Hide slides, Outline, Review | Update deck, Export | theme switch, Hotkeys), with the course and deck name in the middle. Button labels and `aria-pressed` are unchanged, so no test selectors changed.
     - **Slide pane:** a deeper background with the slide drawn as a card (a `drop-shadow` filter, which follows the visible slide rather than the letterboxed `<img>` box). The frame is inset with margin, not padding, because the snip rectangle is measured relative to the frame and assumes the image fills it. Prev / position / Next sit in one pill; Snip is the accent button.
     - **Notes:** a 760px reading width, a hairline and spacing between slide sections instead of a 4px grey bar, and the section the cursor is in marked with an accent bar and accent label. That mark is a ProseMirror decoration (`tiptap/slide-section.ts`), so it's never part of the document or the saved Markdown.
@@ -272,6 +272,13 @@ Added 2026-11-30:
     - Verified by the full suite plus `e2e/theme.spec.ts` (above) and an assertion in `e2e/center-on-navigate.spec.ts` that exactly one section is marked and it follows Alt+Arrow navigation.
 
 25. Per-deck slide memory - bouncing between lectures resumes each one at its own slide, not only the most recently open deck. **Done**, see "Switching courses and decks" above.
+
+26. Visual refresh, second pass - the screens item 24 left for later (agreed 2026-12-02, after screenshots showed the import form still in bare browser defaults). **Done**:
+    - **Full-window screens** (first run, loading, import, error fallback) share `components/ScreenCard.tsx`: a centred card on the slide pane's colour with Home's app mark and header. The outer element keeps the `app-placeholder` class tests wait on.
+    - **Import:** a labelled course field, the two notes modes as selectable cards (still real radio inputs inside labels, so keyboard use and `getByLabel(/Slide by slide/)` are unchanged), Import as the accent button with Cancel beside it, and a progress bar under "Rendering slide N of M".
+    - **Dialogs:** one shared look - `.modal-panel` on the page colour with the popover shadow, a `.modal-actions` row (secondary first, primary last), and shared `.button-primary` / `.button-danger` / `.text-input` / `.form-error` classes in place of each dialog's own copies. The blue Restore and Update deck buttons are now the amber accent.
+    - **Review mode** (deck and library-wide): the slide as a card, the editor's Prev / position / Next pill, and Close / Go to this slide in the actions row. It reuses the pill's `.slide-viewer-nav` classes but not `.slide-viewer-controls` or `.slide-viewer-position`, which e2e tests use to find the editor's own controls.
+    - No button labels, aria-labels or placeholders changed. Verified by typecheck, lint, unit tests, and the e2e specs covering these screens (app, import, import-continuous, home-screen, review-mode, library-review-mode, slide-outline, update-deck, accessibility, theme, empty-states, error-surfacing, crash-recovery, crash-resistant-autosave), plus light and dark screenshots of each screen.
 
 ## Open questions
 

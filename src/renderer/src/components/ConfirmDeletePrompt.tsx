@@ -32,15 +32,15 @@ export function ConfirmDeletePrompt({
         <h2>{title}</h2>
         <p>{message}</p>
         {error && (
-          <p role="alert" className="confirm-delete-error">
+          <p role="alert" className="form-error">
             {error}
           </p>
         )}
-        <div className="confirm-delete-actions">
+        <div className="modal-actions">
           <button type="button" onClick={onCancel}>
             Cancel
           </button>
-          <button type="button" className="confirm-delete-button" onClick={onConfirm}>
+          <button type="button" className="button-danger" onClick={onConfirm}>
             Delete
           </button>
         </div>

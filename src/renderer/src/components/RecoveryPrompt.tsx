@@ -28,11 +28,11 @@ export function RecoveryPrompt({ onDiscard, onRestore }: RecoveryPromptProps): R
           The app didn&apos;t close normally last time you had this deck open. There are changes
           here newer than what was last saved.
         </p>
-        <div className="recovery-prompt-actions">
+        <div className="modal-actions">
           <button type="button" onClick={onDiscard}>
             Discard
           </button>
-          <button type="button" className="recovery-prompt-restore" onClick={onRestore}>
+          <button type="button" className="button-primary" onClick={onRestore}>
             Restore
           </button>
         </div>
