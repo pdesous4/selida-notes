@@ -7,6 +7,7 @@ import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from 
 import { appendCrashLog } from './crash-log'
 import { attachContextMenu } from './context-menu'
 import { attachZoom } from './zoom'
+import { isSafeExternalUrl } from '../shared/external-url'
 import { getThemePreference } from './config'
 
 registerAssetProtocolAsPrivileged()
@@ -54,8 +55,11 @@ function createWindow(): BrowserWindow {
     mainWindow.show()
   })
 
+  // Links never open inside the app; web and email links go to the default
+  // browser or mail app, and anything else (file:, custom protocols that
+  // can launch programs) is dropped - see shared/external-url.ts.
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeExternalUrl(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
