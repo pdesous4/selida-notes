@@ -30,8 +30,11 @@ import {
   goToSlideSection,
   ensureSlideSectionEndsWithParagraph,
   toggleBookmark,
-  listBookmarkedPages
+  listBookmarkedPages,
+  currentSlideSectionPage
 } from './tiptap/navigate'
+import { prepareNoteImage } from './lib/prepare-note-image'
+import { noteImageFileName } from '../../shared/note-image-file'
 import { notesDocumentToEditorContent, editorContentToNotesDocument } from './lib/notes-doc-bridge'
 import { joinPath, withoutExtension, baseName } from './lib/join-path'
 import { toAssetUrl } from '../../shared/asset-url'
@@ -697,11 +700,11 @@ function App(): React.JSX.Element {
     if (!editor) return
 
     const deckBaseName = sanitizeFileNamePart(withoutExtension(screen.deck))
-    const fileName = `${deckBaseName}-snip-${currentPage}-${Date.now()}.png`
+    const fileName = noteImageFileName(deckBaseName, 'snip', currentPage, String(Date.now()), 'png')
 
     let relativePath: string
     try {
-      relativePath = await window.api.saveSnipImage(screen.coursePath, fileName, png)
+      relativePath = await window.api.saveNoteImage(screen.coursePath, fileName, png)
     } catch (error) {
       showToast(
         `Couldn't save the snipped image: ${error instanceof Error ? error.message : String(error)}`
@@ -725,6 +728,52 @@ function App(): React.JSX.Element {
     // Without this, a second snip on the same slide can't find a valid
     // cursor position to land on (see ensureSlideSectionEndsWithParagraph).
     ensureSlideSectionEndsWithParagraph(editor, currentPage)
+  }
+
+  // Images pasted or dropped into the notes (tiptap/image-input.ts has
+  // already put the cursor where they go). Saved like a snip - into the
+  // course's assets folder, embedded as an `![alt](path)` line - but
+  // scaled down first if very wide (see prepareNoteImage).
+  async function handleInsertImages(files: File[]): Promise<void> {
+    if (screen.kind !== 'editor') return
+    const editor = editorRef.current
+    if (!editor) return
+
+    const { coursePath } = screen
+    const deckBaseName = sanitizeFileNamePart(withoutExtension(screen.deck))
+    const stamp = Date.now()
+
+    for (const [index, file] of files.entries()) {
+      const page = currentSlideSectionPage(editor) ?? currentPage
+      let relativePath: string
+      try {
+        const prepared = await prepareNoteImage(file)
+        if (prepared === null) continue
+        // Several files dropped at once share a timestamp, so number them.
+        const suffix = files.length > 1 ? `${stamp}-${index + 1}` : String(stamp)
+        const fileName = noteImageFileName(deckBaseName, 'image', page, suffix, prepared.extension)
+        relativePath = await window.api.saveNoteImage(coursePath, fileName, prepared.bytes)
+      } catch (error) {
+        showToast(
+          `Couldn't add the image: ${error instanceof Error ? error.message : String(error)}`
+        )
+        return
+      }
+
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'noteImage',
+          attrs: {
+            path: relativePath,
+            alt: `image on slide ${page}`,
+            url: toAssetUrl(joinPath(coursePath, relativePath))
+          } satisfies NoteImageAttrs
+        })
+        .run()
+      ensureSlideSectionEndsWithParagraph(editor, page)
+    }
   }
 
   async function handleOpenDeck(
@@ -1078,6 +1127,7 @@ function App(): React.JSX.Element {
             scheduleRecoverySnapshot()
           }}
           onCursorSlideChange={handleCursorSlideChange}
+          onInsertImages={handleInsertImages}
         />
       </div>
     </div>

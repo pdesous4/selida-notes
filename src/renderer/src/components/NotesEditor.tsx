@@ -6,6 +6,7 @@ import 'katex/dist/katex.min.css'
 import { createNoteExtensions } from '../tiptap/extensions'
 import { currentSlideSectionPage, toggleBookmark } from '../tiptap/navigate'
 import { MathEditorPopover } from './MathEditorPopover'
+import { setInsertImagesHandler } from '../tiptap/image-input'
 import type { MathEditRequest } from '../tiptap/math-editing'
 
 interface NotesEditorProps {
@@ -13,6 +14,7 @@ interface NotesEditorProps {
   onReady: (editor: Editor) => void
   onChange: () => void
   onCursorSlideChange: (page: number) => void
+  onInsertImages: (files: File[]) => void
 }
 
 // onMouseDown+preventDefault (rather than onClick) stops the button from
@@ -63,7 +65,8 @@ export function NotesEditor({
   initialContent,
   onReady,
   onChange,
-  onCursorSlideChange
+  onCursorSlideChange,
+  onInsertImages
 }: NotesEditorProps): React.JSX.Element {
   const [mathRequest, setMathRequest] = useState<MathEditRequest | null>(null)
 
@@ -76,6 +79,15 @@ export function NotesEditor({
       if (page !== null) onCursorSlideChange(page)
     }
   })
+
+  // App's handler closes over the open deck and slide, so it's handed to
+  // the editor here and kept current, rather than fixed when the editor
+  // is created (see tiptap/image-input.ts).
+  useEffect(() => {
+    if (!editor) return
+    setInsertImagesHandler(editor, onInsertImages)
+    return () => setInsertImagesHandler(editor, null)
+  }, [editor, onInsertImages])
 
   useEffect(() => {
     if (editor) onReady(editor)

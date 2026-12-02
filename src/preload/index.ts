@@ -44,8 +44,8 @@ const api = {
     ipcRenderer.invoke('notes:readFile', notesPath),
   writeNotesFile: (notesPath: string, markdown: string): Promise<void> =>
     ipcRenderer.invoke('notes:writeFile', notesPath, markdown),
-  saveSnipImage: (coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
-    ipcRenderer.invoke('assets:saveSnip', coursePath, fileName, png),
+  saveNoteImage: (coursePath: string, fileName: string, bytes: Uint8Array): Promise<string> =>
+    ipcRenderer.invoke('assets:saveNoteImage', coursePath, fileName, bytes),
   writeRecoverySnapshot: (notesPath: string, markdown: string): Promise<void> =>
     ipcRenderer.invoke('recovery:write', notesPath, markdown),
   readRecoverySnapshot: (notesPath: string): Promise<string | null> =>

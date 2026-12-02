@@ -11,6 +11,7 @@ import { Highlight } from './highlight'
 import { SlashCommand } from './slash-command'
 import { TabIndent } from './tab-indent'
 import { MathEditing, type MathEditRequest } from './math-editing'
+import { ImageInput } from './image-input'
 
 export interface CreateNoteExtensionsOptions {
   // Only the real, on-screen editor needs this (to open the math editor
@@ -57,7 +58,10 @@ export function createNoteExtensions(options: CreateNoteExtensionsOptions = {}):
     SlideSection,
     NoteImage,
     SlashCommand.configure({ onOpenMathEditor }),
-    TabIndent
+    TabIndent,
+    // Inert until NotesEditor gives it a handler, so the headless converter
+    // can include it too.
+    ImageInput
   ]
 }
 

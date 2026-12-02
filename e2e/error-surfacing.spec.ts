@@ -74,8 +74,8 @@ test('a failed snip shows a toast instead of failing silently', async () => {
   await window.setViewportSize({ width: 1280, height: 800 })
 
   await app.evaluate(({ ipcMain }) => {
-    ipcMain.removeHandler('assets:saveSnip')
-    ipcMain.handle('assets:saveSnip', () => {
+    ipcMain.removeHandler('assets:saveNoteImage')
+    ipcMain.handle('assets:saveNoteImage', () => {
       throw new Error('simulated permission denied')
     })
   })

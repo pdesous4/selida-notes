@@ -12,7 +12,7 @@ import {
 } from './config'
 import { importDeck } from './import-writer'
 import { renameCourse, deleteCourse, renameDeck, deleteDeck } from './library-writer'
-import { readNotesFile, writeNotesFile, saveSnipImage } from './notes-writer'
+import { readNotesFile, writeNotesFile, saveNoteImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
 import { applyDeckUpdate } from './update-writer'
@@ -134,9 +134,9 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   )
 
   ipcMain.handle(
-    'assets:saveSnip',
-    (_event, coursePath: string, fileName: string, png: Uint8Array): Promise<string> =>
-      saveSnipImage(coursePath, fileName, png)
+    'assets:saveNoteImage',
+    (_event, coursePath: string, fileName: string, bytes: Uint8Array): Promise<string> =>
+      saveNoteImage(coursePath, fileName, bytes)
   )
 
   ipcMain.handle('recovery:write', (_event, notesPath: string, markdown: string): Promise<void> =>
