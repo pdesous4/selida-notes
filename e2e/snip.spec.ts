@@ -63,9 +63,11 @@ test('snips a region of a slide into the current slide notes', async () => {
   const doc = parseNotesDocument(markdown)
 
   const slide1 = doc.slides.find((slide) => slide.page === 1)
-  expect(slide1?.notes).toMatch(/^!\[snip from slide 1\]\(assets\/.+\.png\)$/)
+  // "Lecture 3" has a space, so the path is written in <...> (see
+  // note-image.ts) - a bare space would make the line plain text on reopen.
+  expect(slide1?.notes).toMatch(/^!\[snip from slide 1\]\(<assets\/.+\.png>\)$/)
 
-  const snipPath = slide1?.notes.match(/\(([^)]+)\)/)?.[1]
+  const snipPath = slide1?.notes.match(/\(<([^>]+)>\)/)?.[1]
   expect(snipPath).toBeTruthy()
   if (snipPath) {
     expect(statSync(join(coursePath, snipPath)).size).toBeGreaterThan(0)

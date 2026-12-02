@@ -71,7 +71,7 @@ test('continuous mode (the default) starts every slide empty until you snip some
 
   expect(slide1?.imagePath).toBe('')
   expect(slide1?.extractedText).toBe('')
-  expect(slide1?.notes).toMatch(/^!\[snip from slide 1\]\(assets\/.+\.png\)$/)
+  expect(slide1?.notes).toMatch(/^!\[snip from slide 1\]\(<assets\/.+\.png>\)$/)
 
   expect(slide2?.imagePath).toBe('')
   expect(slide2?.extractedText).toBe('')
