@@ -19,3 +19,15 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 npmRebuild: false
+# Electron "fuses": switches baked into the packaged .exe that turn off
+# features this app never needs, so the installed program can't be
+# repurposed - e.g. started as a plain Node.js runtime (runAsNode), or
+# given extra code through NODE_OPTIONS or a debugger port. Its app code is
+# also only loaded from the packaged, integrity-checked app.asar.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true

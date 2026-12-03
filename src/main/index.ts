@@ -7,6 +7,7 @@ import { registerAssetProtocolAsPrivileged, registerAssetProtocolHandler } from 
 import { appendCrashLog } from './crash-log'
 import { attachContextMenu } from './context-menu'
 import { attachZoom } from './zoom'
+import { isSafeExternalUrl } from '../shared/external-url'
 import { getThemePreference } from './config'
 
 registerAssetProtocolAsPrivileged()
@@ -41,9 +42,14 @@ function createWindow(): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
+    // Chromium's process sandbox on, as Electron recommends: the page and
+    // its preload can't reach Node.js or the file system, only the narrow
+    // API the preload exposes (src/preload/index.ts).
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
     }
   })
 
@@ -54,8 +60,11 @@ function createWindow(): BrowserWindow {
     mainWindow.show()
   })
 
+  // Links never open inside the app; web and email links go to the default
+  // browser or mail app, and anything else (file:, custom protocols that
+  // can launch programs) is dropped - see shared/external-url.ts.
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeExternalUrl(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 

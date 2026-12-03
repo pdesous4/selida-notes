@@ -3,7 +3,7 @@
 
 // Where releases are published. Kept to this one repository on purpose:
 // the notice only ever links somewhere under it.
-export const RELEASES_REPOSITORY = 'pdesous4/selida-notes'
+const RELEASES_REPOSITORY = 'pdesous4/selida-notes'
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${RELEASES_REPOSITORY}/releases/latest`
 const RELEASES_PAGE_PREFIX = `https://github.com/${RELEASES_REPOSITORY}/releases/`
 
