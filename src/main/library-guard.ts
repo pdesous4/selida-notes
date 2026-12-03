@@ -27,6 +27,11 @@ export async function assertIsLibraryRoot(target: unknown): Promise<string> {
   return target
 }
 
+// The path must be a deck's notes file: a .md file inside the library.
+export async function assertNotesFile(target: unknown): Promise<string> {
+  return assertExtension(await assertInsideLibrary(target), ['.md'])
+}
+
 // The path must end in one of these extensions (lowercase, with the dot).
 export function assertExtension(target: unknown, extensions: string[]): string {
   if (typeof target !== 'string') throw new Error('Expected a file path.')

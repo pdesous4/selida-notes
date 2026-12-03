@@ -16,6 +16,12 @@ import { readNotesFile, writeNotesFile, saveNoteImage } from './notes-writer'
 import { writeRecoverySnapshot, readRecoverySnapshot, clearRecoverySnapshot } from './recovery'
 import { exportDeck, exportCourse } from './export-writer'
 import { showInExplorer } from './show-in-explorer'
+import {
+  assertExtension,
+  assertInsideLibrary,
+  assertIsLibraryRoot,
+  assertNotesFile
+} from './library-guard'
 import { applyZoom } from './zoom'
 import { getAvailableUpdate, dismissUpdate } from './update-check'
 import type { AvailableUpdate } from '../shared/version-check'
@@ -48,7 +54,14 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return root
   })
 
+  // Every handler below that takes a path checks it first (see
+  // library-guard.ts): library paths must be inside the notes library, and
+  // slide decks read from elsewhere must be PDF or PowerPoint files. The
+  // page only ever sends such paths; this is so a compromised page can't
+  // read, write or delete anything else on the disk.
+
   ipcMain.handle('library:listCourses', async (_event, rootPath: string): Promise<string[]> => {
+    await assertIsLibraryRoot(rootPath)
     const entries = await fs.readdir(rootPath, { withFileTypes: true })
     return entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)
   })
@@ -56,6 +69,7 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
   ipcMain.handle(
     'library:listDecks',
     async (_event, coursePath: string): Promise<DeckSummary[]> => {
+      await assertInsideLibrary(coursePath)
       const entries = await fs.readdir(coursePath, { withFileTypes: true })
       return entries
         .filter((entry) => entry.isFile() && extname(entry.name) === '.md')
@@ -81,18 +95,25 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     return result.filePaths[0]
   })
 
+  // A deck to import can come from anywhere (Downloads, a course site), so
+  // these check the file type rather than the folder.
   ipcMain.handle('import:convertToPdf', (_event, presentationPath: string): Promise<string> =>
-    convertPresentationToPdf(presentationPath, join(app.getPath('temp'), 'selida-notes-convert'))
+    convertPresentationToPdf(
+      assertExtension(presentationPath, ['.pptx', '.ppt']),
+      join(app.getPath('temp'), 'selida-notes-convert')
+    )
   )
 
   ipcMain.handle('import:readFileBytes', async (_event, filePath: string): Promise<Uint8Array> => {
-    const buffer = await fs.readFile(filePath)
+    const buffer = await fs.readFile(assertExtension(filePath, ['.pdf']))
     return new Uint8Array(buffer)
   })
 
   ipcMain.handle(
     'import:createDeck',
     async (_event, request: ImportDeckRequest): Promise<ImportDeckResult> => {
+      await assertIsLibraryRoot(request.rootPath)
+      assertExtension(request.pdfPath, ['.pdf'])
       const result = await importDeck(request)
       await setLastOpenedDeck(result)
       return result
@@ -107,41 +128,48 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     setLastOpenedDeck(deck)
   )
 
-  ipcMain.handle('library:renameCourse', (_event, coursePath: string, newName: string) =>
-    renameCourse(coursePath, newName)
+  ipcMain.handle('library:renameCourse', async (_event, coursePath: string, newName: string) =>
+    renameCourse(await assertInsideLibrary(coursePath), newName)
   )
 
-  ipcMain.handle('library:deleteCourse', (_event, coursePath: string) => deleteCourse(coursePath))
-
-  ipcMain.handle('library:renameDeck', (_event, notesPath: string, newName: string) =>
-    renameDeck(notesPath, newName)
+  ipcMain.handle('library:deleteCourse', async (_event, coursePath: string) =>
+    deleteCourse(await assertInsideLibrary(coursePath))
   )
 
-  ipcMain.handle('library:deleteDeck', (_event, notesPath: string) => deleteDeck(notesPath))
+  ipcMain.handle('library:renameDeck', async (_event, notesPath: string, newName: string) =>
+    renameDeck(await assertNotesFile(notesPath), newName)
+  )
+
+  ipcMain.handle('library:deleteDeck', async (_event, notesPath: string) =>
+    deleteDeck(await assertNotesFile(notesPath))
+  )
 
   ipcMain.handle(
     'library:search',
-    (_event, libraryRoot: string, query: string): Promise<SearchResult[]> =>
-      searchLibrary(libraryRoot, query)
+    async (_event, libraryRoot: string, query: string): Promise<SearchResult[]> =>
+      searchLibrary(await assertIsLibraryRoot(libraryRoot), query)
   )
 
   ipcMain.handle(
     'library:listBookmarks',
-    (_event, libraryRoot: string): Promise<LibraryBookmark[]> => listLibraryBookmarks(libraryRoot)
+    async (_event, libraryRoot: string): Promise<LibraryBookmark[]> =>
+      listLibraryBookmarks(await assertIsLibraryRoot(libraryRoot))
   )
 
-  ipcMain.handle('notes:readFile', (_event, notesPath: string): Promise<string> =>
-    readNotesFile(notesPath)
+  ipcMain.handle('notes:readFile', async (_event, notesPath: string): Promise<string> =>
+    readNotesFile(await assertNotesFile(notesPath))
   )
 
-  ipcMain.handle('notes:writeFile', (_event, notesPath: string, markdown: string): Promise<void> =>
-    writeNotesFile(notesPath, markdown)
+  ipcMain.handle(
+    'notes:writeFile',
+    async (_event, notesPath: string, markdown: string): Promise<void> =>
+      writeNotesFile(await assertNotesFile(notesPath), markdown)
   )
 
   ipcMain.handle(
     'assets:saveNoteImage',
-    (_event, coursePath: string, fileName: string, bytes: Uint8Array): Promise<string> =>
-      saveNoteImage(coursePath, fileName, bytes)
+    async (_event, coursePath: string, fileName: string, bytes: Uint8Array): Promise<string> =>
+      saveNoteImage(await assertInsideLibrary(coursePath), fileName, bytes)
   )
 
   ipcMain.handle('recovery:write', (_event, notesPath: string, markdown: string): Promise<void> =>
@@ -156,25 +184,26 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
     clearRecoverySnapshot(notesPath)
   )
 
-  ipcMain.handle('export:deck', (_event, notesPath: string): Promise<string> =>
-    exportDeck(notesPath)
+  ipcMain.handle('export:deck', async (_event, notesPath: string): Promise<string> =>
+    exportDeck(await assertNotesFile(notesPath))
   )
 
-  ipcMain.handle('export:course', (_event, coursePath: string): Promise<string> =>
-    exportCourse(coursePath)
+  ipcMain.handle('export:course', async (_event, coursePath: string): Promise<string> =>
+    exportCourse(await assertInsideLibrary(coursePath))
   )
 
   ipcMain.handle('library:showInExplorer', (_event, targetPath: string): Promise<void> =>
     showInExplorer(targetPath)
   )
 
-  // Whole-app zoom - the keys and mouse wheel are handled in main/zoom.ts;
-  // these are for the page's "110%" indicator, which resets on click.
+  // The "new version available" notice on Home (see main/update-check.ts).
   ipcMain.handle('update:getAvailable', (): Promise<AvailableUpdate | null> => getAvailableUpdate())
   ipcMain.handle('update:dismiss', (_event, version: string): Promise<void> =>
     dismissUpdate(String(version))
   )
 
+  // Whole-app zoom - the keys and mouse wheel are handled in main/zoom.ts;
+  // these are for the page's "110%" indicator, which resets on click.
   ipcMain.handle('zoom:get', (event): number => event.sender.getZoomFactor())
   ipcMain.handle('zoom:reset', (event): Promise<void> => applyZoom(event.sender, DEFAULT_ZOOM))
 
@@ -185,7 +214,10 @@ export function registerIpcHandlers(mainWindow: BrowserWindow): void {
       notesPath: string,
       pdfPath: string,
       newSlides: ExtractedSlide[]
-    ): Promise<ApplyDeckUpdateResult> => applyDeckUpdate(notesPath, pdfPath, newSlides)
+    ): Promise<ApplyDeckUpdateResult> =>
+      assertNotesFile(notesPath).then((checked) =>
+        applyDeckUpdate(checked, assertExtension(pdfPath, ['.pdf']), newSlides)
+      )
   )
 
   ipcMain.handle('keybindings:getOverrides', (): Promise<KeybindingOverrides> =>
