@@ -123,6 +123,35 @@ test('the image protocol serves only image files inside the library', async () =
 // being compromised (say, by a malicious slide deck exploiting a future
 // PDF.js bug) by calling the app's APIs directly from the page.
 
+test('the page gets only the app API: no Node.js and no general IPC access', async () => {
+  const app = await launchIsolatedApp()
+  const window = await app.firstWindow()
+  await window.getByRole('button', { name: 'Choose library folder' }).waitFor()
+
+  const exposed = await window.evaluate(() => ({
+    api: typeof window.api,
+    electron: typeof (window as unknown as { electron?: unknown }).electron,
+    require: typeof (globalThis as { require?: unknown }).require,
+    process: typeof (globalThis as { process?: unknown }).process
+  }))
+  expect(exposed).toEqual({
+    api: 'object',
+    electron: 'undefined',
+    require: 'undefined',
+    process: 'undefined'
+  })
+
+  // The window really is sandboxed.
+  expect(
+    await app.evaluate(
+      ({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].webContents.getLastWebPreferences()?.sandbox
+    )
+  ).toBe(true)
+
+  await app.close()
+})
+
 test('only web and email links are handed to the operating system', async () => {
   const app = await launchIsolatedApp()
   await app.evaluate(({ shell }) => {

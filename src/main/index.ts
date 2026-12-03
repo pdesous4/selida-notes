@@ -42,9 +42,14 @@ function createWindow(): BrowserWindow {
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
+    // Chromium's process sandbox on, as Electron recommends: the page and
+    // its preload can't reach Node.js or the file system, only the narrow
+    // API the preload exposes (src/preload/index.ts).
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false
     }
   })
 

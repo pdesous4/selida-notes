@@ -30,7 +30,6 @@
     "e2e": "npm run build && playwright test"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
     "@tiptap/core": "^3.31.3",
     "@tiptap/extension-mathematics": "^3.31.3",

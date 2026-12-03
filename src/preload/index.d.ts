@@ -1,4 +1,3 @@
-import { ElectronAPI } from '@electron-toolkit/preload'
 import type { ImportDeckRequest, ImportDeckResult, ExtractedSlide } from '../shared/import-types'
 import type { DeckSummary, LastOpenedDeck } from '../shared/deck'
 import type { KeybindingOverrides } from '../shared/keybindings'
@@ -56,7 +55,6 @@ interface SelidaAPI {
 
 declare global {
   interface Window {
-    electron: ElectronAPI
     api: SelidaAPI
   }
 }
