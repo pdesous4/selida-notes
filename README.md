@@ -19,7 +19,7 @@ A Windows desktop app for taking notes during lectures. Import the PDF slide dec
 - **Never loses a keystroke.** Atomic writes with retries (Windows briefly locks files for antivirus and OneDrive), a short-interval crash-recovery snapshot, and automatic renderer restart after a crash.
 - **Search and review across your whole library.** Search your notes and the slides' text across every course and deck; star slides and flip through them later.
 - **Revised decks.** When a professor re-uploads updated slides, notes are carried over by matching slide content, not page numbers. Notes that no longer match anything are kept, never deleted.
-- **PDF or PowerPoint.** Import a PDF directly, or a `.pptx`/`.ppt` file, which is converted to PDF with Microsoft PowerPoint or, failing that, LibreOffice (whichever you have installed; neither is bundled).
+- **PDF or PowerPoint.** Import a PDF directly, or a `.pptx`/`.ppt` file, which is converted to PDF with Microsoft PowerPoint or, failing that, LibreOffice (whichever you have installed; neither is bundled). Converting with PowerPoint skips Office's Protected View, so for a PowerPoint file you don't trust, save it as PDF yourself first (see [SECURITY.md](SECURITY.md)).
 - **Plain files you own.** Notes are ordinary Markdown with a folder of images per course, readable in Obsidian or diffable in git. Export a deck or a whole course to one Markdown file.
 
 ## How notes are stored
@@ -90,6 +90,10 @@ The end-to-end tests generate their own small slide decks (`e2e/fixtures.ts`), s
 ## Design docs
 
 [docs/spec.md](docs/spec.md) records the goals, each decision as it was made, and the bugs found along the way. The app was built in thin, separately tested slices, listed in its backlog section.
+
+## Security
+
+Found a security problem? Please report it privately, as described in [SECURITY.md](SECURITY.md), rather than in a public issue.
 
 ## License
 
