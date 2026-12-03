@@ -1,4 +1,5 @@
 import type { NotesDocument, SlideNote } from './types'
+import { markdownImageDestination } from './image-destination'
 
 // Writes exports into a dedicated exports/ subfolder (see
 // main/export-writer.ts), one level deeper than the course folder the
@@ -12,11 +13,45 @@ function stripExtension(name: string): string {
   return dot > 0 ? name.slice(0, dot) : name
 }
 
+// An image alone on its line, as the editor writes snips and pasted images:
+// `![alt](path)`, or `![alt](<path>)` when the path has a space.
+const IMAGE_LINE = /^(\s*)!\[([^\]\n]*)\]\((?:<([^>\n]*)>|([^)\s]*))\)(\s*)$/
+const FENCE = /^\s*(```|~~~)/
+
+// The student's notes, with each image line pointing at the course's
+// assets from the export's own folder. Without this, snips and pasted
+// images showed as broken in an export, since their `assets/...` paths are
+// relative to the course folder. Only lines the editor wrote as images, and
+// only paths into assets/, are touched - not image syntax quoted inside a
+// fenced code block, and not links elsewhere.
+function notesForExport(notes: string): string {
+  let inFence = false
+  return notes
+    .split('\n')
+    .map((line) => {
+      if (FENCE.test(line)) {
+        inFence = !inFence
+        return line
+      }
+      if (inFence) return line
+      const match = IMAGE_LINE.exec(line)
+      if (!match) return line
+      const [, indent, alt, bracketed, bare, trailing] = match
+      const path = bracketed ?? bare
+      if (!path.startsWith('assets/')) return line
+      return `${indent}![${alt}](${markdownImageDestination(ASSET_PATH_PREFIX + path)})${trailing}`
+    })
+    .join('\n')
+}
+
 function slideToMarkdown(slide: SlideNote): string {
   const lines: string[] = [`## Slide ${slide.page}`, '']
 
   if (slide.imagePath.length > 0) {
-    lines.push(`![${slide.imageAlt}](${ASSET_PATH_PREFIX}${slide.imagePath})`, '')
+    lines.push(
+      `![${slide.imageAlt}](${markdownImageDestination(ASSET_PATH_PREFIX + slide.imagePath)})`,
+      ''
+    )
   }
 
   if (slide.extractedText.length > 0) {
@@ -28,7 +63,7 @@ function slideToMarkdown(slide: SlideNote): string {
   }
 
   if (slide.notes.trim().length > 0) {
-    lines.push(slide.notes, '')
+    lines.push(notesForExport(slide.notes), '')
   }
 
   return lines.join('\n')

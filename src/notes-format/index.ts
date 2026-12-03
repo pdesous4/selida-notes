@@ -5,6 +5,7 @@ export { serializeNotesDocument } from './serialize'
 export { parseNotesDocument } from './parse'
 export { searchSlides, type SlideMatch } from './search'
 export { exportDeckToMarkdown, exportCourseToMarkdown } from './export-markdown'
+export { markdownImageDestination } from './image-destination'
 export {
   planDeckUpdate,
   appendUnmatchedNotesSlide,

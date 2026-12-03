@@ -114,6 +114,49 @@ describe('exportDeckToMarkdown', () => {
     const markdown = exportDeckToMarkdown(sampleDoc())
     expect(markdown).not.toMatch(/\n{3,}/)
   })
+
+  // Snips and pasted images live in the notes as `![alt](assets/...)` lines,
+  // relative to the course folder - they need the same ../ as slide images.
+  const withNotes = (notes: string, imagePath = 'assets/week03-001.png'): string =>
+    exportDeckToMarkdown(
+      sampleDoc({
+        slides: [{ ...sampleDoc().slides[0], imagePath, notes }]
+      })
+    )
+
+  it('points snips and pasted images in the notes at ../assets too', () => {
+    const markdown = withNotes(
+      'Before the snip.\n![snip from slide 1](assets/week03-snip-1-1.png)\nAfter it.'
+    )
+    expect(markdown).toContain('![snip from slide 1](../assets/week03-snip-1-1.png)')
+    expect(markdown).toContain('Before the snip.\n')
+    expect(markdown).toContain('\nAfter it.')
+  })
+
+  it('keeps <...> around a note image path with a space', () => {
+    const markdown = withNotes('![image on slide 1](<assets/Lecture 3-image-1-1.jpg>)')
+    expect(markdown).toContain('![image on slide 1](<../assets/Lecture 3-image-1-1.jpg>)')
+  })
+
+  it('wraps a slide image path with a space in <...>, so it stays valid Markdown', () => {
+    const markdown = withNotes('', 'assets/Lecture 3-001.png')
+    expect(markdown).toContain('![slide 1](<../assets/Lecture 3-001.png>)')
+  })
+
+  it('leaves image syntax inside a code block, and images outside assets/, alone', () => {
+    const notes = [
+      'How to embed one:',
+      '```',
+      '![example](assets/not-real.png)',
+      '```',
+      '![logo](https://example.com/logo.png)',
+      'Inline ![tiny](assets/x.png) mid-sentence.'
+    ].join('\n')
+    const markdown = withNotes(notes)
+    expect(markdown).toContain('```\n![example](assets/not-real.png)\n```')
+    expect(markdown).toContain('![logo](https://example.com/logo.png)')
+    expect(markdown).toContain('Inline ![tiny](assets/x.png) mid-sentence.')
+  })
 })
 
 describe('exportCourseToMarkdown', () => {
@@ -126,5 +169,24 @@ describe('exportCourseToMarkdown', () => {
     expect(markdown).toContain('# CS101 - week02')
     expect(markdown).toContain('\n---\n')
     expect(markdown.indexOf('week01')).toBeLessThan(markdown.indexOf('week02'))
+  })
+
+  it('fixes image paths in every deck', () => {
+    const deck = (name: string): ReturnType<typeof sampleDoc> =>
+      sampleDoc({
+        deck: `${name}.pdf`,
+        slides: [
+          {
+            ...sampleDoc().slides[0],
+            imagePath: `assets/${name}-001.png`,
+            notes: `![snip from slide 1](<assets/${name}-snip-1-1.png>)`
+          }
+        ]
+      })
+    const markdown = exportCourseToMarkdown([deck('Week 1'), deck('Week 2')])
+    for (const name of ['Week 1', 'Week 2']) {
+      expect(markdown).toContain(`![slide 1](<../assets/${name}-001.png>)`)
+      expect(markdown).toContain(`![snip from slide 1](<../assets/${name}-snip-1-1.png>)`)
+    }
   })
 })

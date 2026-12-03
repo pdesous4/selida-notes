@@ -1,20 +1,10 @@
 import { Node, mergeAttributes } from '@tiptap/core'
+import { markdownImageDestination } from '../../../notes-format'
 
 export interface NoteImageAttrs {
   path: string
   alt: string
   url: string
-}
-
-// Image file names start with the deck's name, which often has a space in
-// it ("Lecture 3-snip-2-....png"). Markdown doesn't allow a bare space (or
-// parentheses) in a link destination, so such a line would be read back as
-// plain text and the image lost from the editor on the next open. Wrapping
-// the path in <...> is CommonMark's way of allowing them, and GitHub and
-// Obsidian read it too. Paths without those characters are written as
-// before.
-function markdownImageDestination(path: string): string {
-  return /[\s()]/.test(path) ? `<${path}>` : path
 }
 
 // `![alt](path)` or `![alt](<path>)` alone on its line. NOTE_IMAGE_LINE
