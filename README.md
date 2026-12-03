@@ -3,24 +3,43 @@
 [![CI](https://github.com/pdesous4/selida-notes/actions/workflows/ci.yml/badge.svg)](https://github.com/pdesous4/selida-notes/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A Windows desktop app for taking notes during lectures. Import the PDF slide deck and you get a notes page with a section for every slide, the slides beside it, and a cursor that follows along. The slides already say most of what matters, so you only type what the professor adds out loud.
+A Windows desktop app for taking notes during lectures. Import the slide deck (PDF or PowerPoint) and you get a notes page with a section for every slide, the slides beside it, and a cursor that follows along. The slides already say most of what matters, so you only type what the professor adds out loud.
 
-![Selida Notes: the current slide on the left, notes for each slide on the right](docs/images/editor.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+  <img alt="Selida Notes: the current slide on the left, notes for each slide on the right" src="docs/images/editor-light.png">
+</picture>
 
 ## Features
 
-- **Slides beside your notes.** One notes section per slide; the slide viewer follows whichever section your cursor is in, and Alt+←/→ moves both.
-- **Snip.** Drag a box over any part of a slide (a diagram, a graph, some code) and it lands in your notes as an image.
+**Taking notes**
+
+- **Slides beside your notes.** One notes section per slide; the slide viewer follows whichever section your cursor is in, and Alt+←/→ moves both. Jump anywhere with the slide outline.
+- **Two ways to start.** _Continuous_ notes start empty and you snip in what you need; _slide by slide_ puts every slide's image in your notes, ready to annotate.
+- **Snip, paste or drop images.** Drag a box over part of a slide (a diagram, a graph, some code) to put it in your notes, paste a screenshot, or drop in a photo of the whiteboard. Large photos are scaled down automatically.
 - **Real formatting, typed the Markdown way.** Headings, lists, task lists, tables, code, highlights, and a `/` menu for everything else. Spell checking with right-click suggestions.
 - **Math like Notion.** Inline and block equations rendered with KaTeX, edited in a popover with a live preview and LaTeX command suggestions.
 
   ![Equation editor with LaTeX suggestions](docs/images/math-suggestions.png)
 
-- **Never loses a keystroke.** Atomic writes with retries (Windows briefly locks files for antivirus and OneDrive), a short-interval crash-recovery snapshot, and automatic renderer restart after a crash.
-- **Search and review across your whole library.** Search your notes and the slides' text across every course and deck; star slides and flip through them later.
+- **Find in the deck.** Ctrl+F searches the open deck's notes and steps through every match without leaving the lecture.
+- **Keyboard first.** Shortcuts for slides, snipping, starring, the slide panel, saving and find, all rebindable in a plain `keybindings.json`.
+
+**Your library**
+
+- **Search and review across every course.** Search your notes and the slides' text across the whole library; star slides and flip through them later.
+
+  ![The Home screen: search, import, starred slides, and your courses](docs/images/home.png)
+
+- **Fast import.** Drop a PDF or PowerPoint file onto the window, or pick one. PowerPoint files are converted with Microsoft PowerPoint or, failing that, LibreOffice (whichever you have installed; neither is bundled). Converting with PowerPoint skips Office's Protected View, so for a file you don't trust, save it as PDF yourself first (see [SECURITY.md](SECURITY.md)).
 - **Revised decks.** When a professor re-uploads updated slides, notes are carried over by matching slide content, not page numbers. Notes that no longer match anything are kept, never deleted.
-- **PDF or PowerPoint.** Import a PDF directly, or a `.pptx`/`.ppt` file, which is converted to PDF with Microsoft PowerPoint or, failing that, LibreOffice (whichever you have installed; neither is bundled). Converting with PowerPoint skips Office's Protected View, so for a PowerPoint file you don't trust, save it as PDF yourself first (see [SECURITY.md](SECURITY.md)).
-- **Plain files you own.** Notes are ordinary Markdown with a folder of images per course, readable in Obsidian or diffable in git. Export a deck or a whole course to one Markdown file.
+- **Plain files you own.** Notes are ordinary Markdown with a folder of images per course, readable in Obsidian or diffable in git. Open any course or deck in Explorer, or export a deck or a whole course to one Markdown file.
+
+**Comfort and safety**
+
+- **Never loses a keystroke.** Atomic writes with retries (Windows briefly locks files for antivirus and OneDrive), a short-interval crash-recovery snapshot, and automatic restart after a crash.
+- **Light, dark, or match Windows**, and Ctrl+Plus/Minus to zoom the whole app. Both are remembered.
+- **Stays current without surprises.** A notice on Home when a new release is out; nothing installs itself.
 
 ## How notes are stored
 
@@ -50,6 +69,7 @@ src/
   notes-format/  Parse/serialize the notes Markdown; no UI or Electron imports, unit tested
   shared/        Types and helpers used by both processes
 e2e/             Playwright tests that launch the real app
+scripts/         Regenerates the README screenshots
 docs/            Spec, design decisions, and the notes file format
 ```
 
@@ -73,9 +93,10 @@ npm run typecheck    # TypeScript, all three projects
 npm run test         # unit tests (Vitest)
 npm run e2e          # builds, then end-to-end tests that launch the app (Playwright)
 npm run build:win    # Windows installer
+npm run screenshots  # regenerates the README screenshots in docs/images/
 ```
 
-The end-to-end tests generate their own small slide decks (`e2e/fixtures.ts`), so they need no PDFs of your own.
+The end-to-end tests generate their own small slide decks (`e2e/fixtures.ts`), so they need no PDFs of your own. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Releasing
 

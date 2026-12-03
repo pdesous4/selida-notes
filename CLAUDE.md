@@ -39,3 +39,4 @@ Read `docs/spec.md` before doing anything. It holds the goals, the decisions mad
 - Windows installer: `npm run build:win`
 - E2E (Playwright, launches the real app): `npm run e2e`
 - Unit tests (Vitest): `npm run test`
+- README screenshots (regenerates docs/images/ from the running app): `npm run screenshots`

@@ -1,0 +1,25 @@
+name: Feature request
+description: An idea that would make taking lecture notes easier.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The [backlog in docs/spec.md](https://github.com/pdesous4/selida-notes/blob/main/docs/spec.md#backlog) lists what's already planned - it's worth a quick look first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem?
+      description: What gets in your way during or after a lecture?
+      placeholder: When the professor draws on the whiteboard, I have no quick way to...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you imagine it working. Rough is fine.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do now instead?

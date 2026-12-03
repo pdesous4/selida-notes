@@ -1,0 +1,22 @@
+# Keeps dependencies and the pinned GitHub Actions current. Each update
+# arrives as a pull request, so CI (lint, types, unit and e2e tests on
+# Windows) checks it before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Minor and patch releases together, so routine updates are one PR.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

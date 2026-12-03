@@ -27,7 +27,8 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:win": "npm run build && electron-builder --win",
-    "e2e": "npm run build && playwright test"
+    "e2e": "npm run build && playwright test",
+    "screenshots": "npm run build && playwright test --config scripts/screenshots.config.ts"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",

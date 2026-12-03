@@ -1,0 +1,52 @@
+name: Bug report
+description: Something doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. For a **security** problem, please don't open an issue - see [SECURITY.md](https://github.com/pdesous4/selida-notes/blob/main/SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest set of steps that shows the problem.
+      placeholder: |
+        1. Import a PDF in slide-by-slide mode
+        2. Go to slide 3 and paste a screenshot
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: The version you installed (from the installer's file name or the Releases page), or "built from source" with the commit.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 23H2
+  - type: dropdown
+    id: deck
+    attributes:
+      label: Does it involve a particular slide deck?
+      options:
+        - 'No'
+        - Yes, a PDF
+        - Yes, a PowerPoint file (.pptx or .ppt)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash log
+      description: If the app crashed, paste the end of `crash.log` from `%APPDATA%\selida-notes` (paste that into Explorer's address bar). Check it for anything private first.
+      render: text
