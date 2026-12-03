@@ -340,6 +340,10 @@ Gaps agreed on 2026-12-02 (audio and handwriting, items 15 and 16, set aside for
     - **Contributors:** `CONTRIBUTING.md` (setup, the thin-slice workflow around this spec, code conventions, tests, commit and pull request style), issue forms for bugs and feature requests with a link to private security reporting, and a pull request checklist.
     - **Dependabot** opens weekly pull requests for npm packages (minor and patch grouped) and for the pinned GitHub Actions, so CI checks every update before it's merged - it will also pick up the electron-builder release that clears the `tar` audit warning (item 36).
     - Not done here, because only the repository owner can: the GitHub description and topics, publishing the first release (which also makes the README's download link work), and turning on private vulnerability reporting.
+38. Fix image paths in exports (found during item 28, fixed 2026-12-02). **Done**:
+    - **Snips and pasted images were broken in exports.** Export writes into the course's `exports/` folder and gave slide images a `../` prefix, but image lines inside the notes were copied as is, still pointing at `assets/...`, which doesn't exist from `exports/`. Image lines the editor writes (alone on their line, into `assets/`) now get the same prefix; image syntax inside a fenced code block, inline images and links outside `assets/` are left alone.
+    - **Slide image paths with a space were invalid Markdown** in exports (`![slide 1](../assets/Lecture 3-001.png)`), the same problem item 28 fixed in the notes. Paths with a space or parentheses are now written in `<...>`. The rule lives once in `notes-format/image-destination.ts`, shared by Export and the editor's `tiptap/note-image.ts`.
+    - Verified by unit tests in `notes-format/export-markdown.test.ts` (four fail on the old code; the fifth guards that code blocks and other images are untouched) and `e2e/export.spec.ts`, whose slide image assertion now expects the bracketed path. Also re-ran snip, paste-drop-images, import-continuous and rich-text.
 
 ## Open questions
 

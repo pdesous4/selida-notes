@@ -49,7 +49,8 @@ test('exporting a deck writes a readable Markdown file to exports/, invisible as
   const exported = readFileSync(exportPath, 'utf-8')
   expect(exported).toContain('# CS4451 - Lecture 3')
   expect(exported).toContain('## Slide 1')
-  expect(exported).toContain('![slide 1](../assets/')
+  // "Lecture 3" has a space, so the path is in <...> to stay valid Markdown.
+  expect(exported).toContain('![slide 1](<../assets/Lecture 3-')
   expect(exported).toContain('notes that should show up in the export')
   // Not the internal format - no machine-readable markers, since nothing
   // reads an export back in.
