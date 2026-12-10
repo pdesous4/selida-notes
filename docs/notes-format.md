@@ -86,7 +86,8 @@ or has **no header**, going straight from the heading to free-form notes:
   through this layer untouched. See "Rich text" below for what that
   actually includes. A snipped, pasted or dropped image is written here as
   a normal `![alt](assets/...)` line on its own, whether the section is
-  filled or not. When the path contains a space or parentheses - usually
+  filled or not. "Full slide" is a snip of the whole slide, saved and
+  written exactly like any other snip. When the path contains a space or parentheses - usually
   because the deck's name does, e.g. `Lecture 3-snip-2-....png` - it is
   wrapped in angle brackets, `![alt](<assets/Lecture 3-snip-2-....png>)`,
   which is CommonMark's form for such paths. Without the brackets the line
