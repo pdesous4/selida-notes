@@ -22,6 +22,14 @@ updates:
       # eslint-plugin-react (7.37.5) accepts eslint only up to ^9.7.
       - dependency-name: eslint
         versions: ['>=10.0.0']
+      # typescript-eslint doesn't support TypeScript 7 yet.
+      - dependency-name: typescript
+        versions: ['>=7.0.0']
+      # Not a blocker but a match: these types should describe the Node that
+      # Electron bundles (Node 24 as of Electron 44 and 45), so code can't
+      # use APIs the app doesn't have. Move this with Electron's Node.
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
 
   - package-ecosystem: github-actions
     directory: /
