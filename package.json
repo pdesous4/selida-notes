@@ -71,6 +71,7 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "@electron/universal": {
       "minimatch": "^11.0.1",
       "dir-compare": {
@@ -78,6 +79,7 @@
       }
     },
     "app-builder-lib": {
+      "tar": "^8.0.2",
       "minimatch": "^11.0.1",
       "glob": {
         "minimatch": "^3.1.5"
