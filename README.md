@@ -16,14 +16,14 @@ A Windows desktop app for taking notes during lectures. Import the slide deck (P
 
 - **Slides beside your notes.** One notes section per slide; the slide viewer follows whichever section your cursor is in, and Alt+←/→ moves both. Jump anywhere with the slide outline.
 - **Two ways to start.** _Continuous_ notes start empty and you snip in what you need; _slide by slide_ puts every slide's image in your notes, ready to annotate.
-- **Snip, paste or drop images.** Drag a box over part of a slide (a diagram, a graph, some code) to put it in your notes, paste a screenshot, or drop in a photo of the whiteboard. Large photos are scaled down automatically.
+- **Snip, paste or drop images.** Drag a box over part of a slide (a diagram, a graph, some code) to put it in your notes, add the whole slide with **Full slide** (Alt+F), paste a screenshot, or drop in a photo of the whiteboard. Large photos are scaled down automatically.
 - **Real formatting, typed the Markdown way.** Headings, lists, task lists, tables, code, highlights, and a `/` menu for everything else. Spell checking with right-click suggestions.
 - **Math like Notion.** Inline and block equations rendered with KaTeX, edited in a popover with a live preview and LaTeX command suggestions.
 
   ![Equation editor with LaTeX suggestions](docs/images/math-suggestions.png)
 
 - **Find in the deck.** Ctrl+F searches the open deck's notes and steps through every match without leaving the lecture.
-- **Keyboard first.** Shortcuts for slides, snipping, starring, the slide panel, saving and find, all rebindable in a plain `keybindings.json`.
+- **Keyboard first.** Shortcuts for slides, snipping, adding a whole slide, starring, the slide panel, saving and find, all rebindable in a plain `keybindings.json`.
 
 **Your library**
 

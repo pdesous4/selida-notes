@@ -12,6 +12,7 @@ export const KEYBINDING_ACTIONS: KeybindingAction[] = [
   { id: 'nextSlide', label: 'Next slide', defaultBinding: 'Alt+ArrowRight' },
   { id: 'prevSlide', label: 'Previous slide', defaultBinding: 'Alt+ArrowLeft' },
   { id: 'toggleSnip', label: 'Toggle snip mode', defaultBinding: 'Alt+S' },
+  { id: 'addFullSlide', label: 'Add full slide to notes', defaultBinding: 'Alt+F' },
   { id: 'toggleBookmark', label: 'Bookmark current slide', defaultBinding: 'Alt+B' },
   { id: 'toggleSlidePanel', label: 'Hide/show slide panel', defaultBinding: 'Alt+P' },
   { id: 'saveNow', label: 'Save now', defaultBinding: 'Ctrl+S' },

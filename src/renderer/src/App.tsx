@@ -3,6 +3,7 @@ import type { Editor, JSONContent } from '@tiptap/core'
 import { renderPdfSlides } from './lib/pdf-import'
 import { NotesEditor } from './components/NotesEditor'
 import { SlideViewer, type ViewerSlide } from './components/SlideViewer'
+import { slideImageToPng } from './lib/slide-image-png'
 import {
   Download,
   FileText,
@@ -791,13 +792,33 @@ function App(): React.JSX.Element {
     setCurrentPage(page)
   }
 
-  async function handleSnip(png: Uint8Array): Promise<void> {
+  // "Add full slide" is just a snip of the whole slide: same file name,
+  // same alt text, same place in the notes.
+  async function handleAddFullSlide(): Promise<void> {
+    if (screen.kind !== 'editor') return
+    const page = currentPage
+    const slide = screen.slides.find((s) => s.page === page)
+    if (!slide) return
+
+    let png: Uint8Array
+    try {
+      png = await slideImageToPng(slide.imageUrl)
+    } catch (error) {
+      showToast(`Couldn't add the slide: ${error instanceof Error ? error.message : String(error)}`)
+      return
+    }
+    await handleSnip(png, page)
+  }
+
+  // Saves a snip (part of a slide, or all of it) into the course's assets
+  // folder and inserts it at the end of that slide's notes.
+  async function handleSnip(png: Uint8Array, page: number = currentPage): Promise<void> {
     if (screen.kind !== 'editor') return
     const editor = editorRef.current
     if (!editor) return
 
     const deckBaseName = sanitizeFileNamePart(withoutExtension(screen.deck))
-    const fileName = noteImageFileName(deckBaseName, 'snip', currentPage, String(Date.now()), 'png')
+    const fileName = noteImageFileName(deckBaseName, 'snip', page, String(Date.now()), 'png')
 
     let relativePath: string
     try {
@@ -809,7 +830,7 @@ function App(): React.JSX.Element {
       return
     }
 
-    goToSlideSection(editor, currentPage)
+    goToSlideSection(editor, page)
     editor
       .chain()
       .focus()
@@ -817,14 +838,14 @@ function App(): React.JSX.Element {
         type: 'noteImage',
         attrs: {
           path: relativePath,
-          alt: `snip from slide ${currentPage}`,
+          alt: `snip from slide ${page}`,
           url: toAssetUrl(joinPath(screen.coursePath, relativePath))
         } satisfies NoteImageAttrs
       })
       .run()
-    // Without this, a second snip on the same slide can't find a valid
+    // Without this, a second image on the same slide can't find a valid
     // cursor position to land on (see ensureSlideSectionEndsWithParagraph).
-    ensureSlideSectionEndsWithParagraph(editor, currentPage)
+    ensureSlideSectionEndsWithParagraph(editor, page)
   }
 
   // Images pasted or dropped into the notes (tiptap/image-input.ts has
@@ -1226,6 +1247,7 @@ function App(): React.JSX.Element {
           width={slideViewerWidth}
           onNavigate={handleNavigate}
           onSnip={handleSnip}
+          onAddFullSlide={handleAddFullSlide}
         />
         {!slidesHidden && (
           <div
