@@ -12,6 +12,16 @@ updates:
       # Minor and patch releases together, so routine updates are one PR.
       minor-and-patch:
         update-types: [minor, patch]
+    # Held back until the packages that depend on them accept the new
+    # version - otherwise `npm ci` fails and the whole group PR with it.
+    # Remove an entry once its blocker is gone.
+    ignore:
+      # @tiptap/extension-mathematics accepts katex ^0.16.4 || ^0.17 || ^0.18.
+      - dependency-name: katex
+        versions: ['>=0.19.0']
+      # eslint-plugin-react (7.37.5) accepts eslint only up to ^9.7.
+      - dependency-name: eslint
+        versions: ['>=10.0.0']
 
   - package-ecosystem: github-actions
     directory: /
