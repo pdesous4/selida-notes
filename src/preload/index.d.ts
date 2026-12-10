@@ -28,6 +28,7 @@ interface SelidaAPI {
   readNotesFile: (notesPath: string) => Promise<string>
   writeNotesFile: (notesPath: string, markdown: string) => Promise<void>
   saveNoteImage: (coursePath: string, fileName: string, bytes: Uint8Array) => Promise<string>
+  listNoteImages: (coursePath: string) => Promise<string[]>
   writeRecoverySnapshot: (notesPath: string, markdown: string) => Promise<void>
   readRecoverySnapshot: (notesPath: string) => Promise<string | null>
   clearRecoverySnapshot: (notesPath: string) => Promise<void>

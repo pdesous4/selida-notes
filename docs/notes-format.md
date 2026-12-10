@@ -91,6 +91,13 @@ or has **no header**, going straight from the heading to free-form notes:
   wrapped in angle brackets, `![alt](<assets/Lecture 3-snip-2-....png>)`,
   which is CommonMark's form for such paths. Without the brackets the line
   isn't valid Markdown image syntax and would be read back as plain text.
+- Files saved by versions before that was fixed can hold snips as text: an
+  escaped line, `!\[snip from slide N\](assets/...)`, or just
+  `snip from slide N`. The app repairs both when it opens the deck
+  (`src/notes-format/repair-snips.ts`): the first is un-escaped, and the
+  second is relinked to an unused `<deck>-snip-<N>-<time>.png` in
+  `assets/`, oldest first. A line is only changed when that image exists,
+  and never inside a fenced code block.
 
 ## Rich text
 

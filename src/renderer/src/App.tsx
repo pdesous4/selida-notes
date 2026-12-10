@@ -55,6 +55,7 @@ import {
   serializeNotesDocument,
   sanitizeFileNamePart,
   planDeckUpdate,
+  repairBrokenSnips,
   type CaptureMode
 } from '../../notes-format'
 import type { NoteImageAttrs } from './tiptap/note-image'
@@ -100,6 +101,9 @@ interface EditorScreen {
   // the last session ended before a real save ever caught up to it (an
   // ordinary close always clears it - see saveNow below).
   recoveryMarkdown: string | null
+  // How many snip lines broken by an old save bug were repaired while
+  // loading (see repairSnips below), so the caller can say so.
+  repairedSnips: number
   // Unique per call to loadDeck, including two calls for the same
   // notesPath (reopening a deck whose content changed on disk without the
   // student ever navigating away - see handleConfirmUpdate). NotesEditor
@@ -144,12 +148,49 @@ type ImportStatus =
 
 let nextLoadId = 0
 
+// Notes saved before the snip save bug was fixed can hold snips reduced to
+// text (notes-format/repair-snips.ts). Repairs them, and saves the repaired
+// notes straight away so the fix doesn't depend on the student typing
+// something. A pending recovery snapshot gets the same repair (in memory
+// only), so restoring it can't bring the broken lines back.
+async function repairSnips(
+  coursePath: string,
+  notesPath: string,
+  deckBaseName: string,
+  markdown: string,
+  recoveryMarkdown: string | null
+): Promise<{ markdown: string; recoveryMarkdown: string | null; repaired: number }> {
+  const mightBeBroken = (text: string | null): boolean =>
+    text !== null && text.includes('snip from slide')
+  if (!mightBeBroken(markdown) && !mightBeBroken(recoveryMarkdown)) {
+    return { markdown, recoveryMarkdown, repaired: 0 }
+  }
+
+  const assets = await window.api.listNoteImages(coursePath)
+  const notes = repairBrokenSnips(markdown, deckBaseName, assets)
+  if (notes.repaired > 0) await window.api.writeNotesFile(notesPath, notes.markdown)
+  return {
+    markdown: notes.markdown,
+    recoveryMarkdown:
+      recoveryMarkdown === null
+        ? null
+        : repairBrokenSnips(recoveryMarkdown, deckBaseName, assets).markdown,
+    repaired: notes.repaired
+  }
+}
+
 async function loadDeck(coursePath: string, notesPath: string): Promise<EditorScreen> {
   const loadId = nextLoadId++
-  const markdown = await window.api.readNotesFile(notesPath)
+  const original = await window.api.readNotesFile(notesPath)
+  const deckBaseName = sanitizeFileNamePart(withoutExtension(parseNotesDocument(original).deck))
+  const { markdown, recoveryMarkdown, repaired } = await repairSnips(
+    coursePath,
+    notesPath,
+    deckBaseName,
+    original,
+    await window.api.readRecoverySnapshot(notesPath)
+  )
   const doc = parseNotesDocument(markdown)
-  const deckBaseName = sanitizeFileNamePart(withoutExtension(doc.deck))
-  const recoveryMarkdown = await window.api.readRecoverySnapshot(notesPath)
 
   return {
     kind: 'editor',
@@ -169,8 +210,15 @@ async function loadDeck(coursePath: string, notesPath: string): Promise<EditorSc
       )
     })),
     recoveryMarkdown,
+    repairedSnips: repaired,
     loadId
   }
+}
+
+function repairedSnipsMessage(count: number): string {
+  return count === 1
+    ? 'Repaired 1 snip that an older version of Selida Notes had broken.'
+    : `Repaired ${count} snips that an older version of Selida Notes had broken.`
 }
 
 function App(): React.JSX.Element {
@@ -315,6 +363,9 @@ function App(): React.JSX.Element {
             })
           }
           setScreen(editorScreen)
+          if (editorScreen.repairedSnips > 0) {
+            showToast(repairedSnipsMessage(editorScreen.repairedSnips))
+          }
           return
         } catch {
           // Last deck's files may have moved or been deleted - fall through to import.
@@ -325,7 +376,7 @@ function App(): React.JSX.Element {
     }
 
     init()
-  }, [])
+  }, [showToast])
 
   useEffect(() => {
     async function loadKeybindings(): Promise<void> {
@@ -869,6 +920,9 @@ function App(): React.JSX.Element {
     previousScreenRef.current = null
     setHasPreviousScreen(false)
     setScreen(editorScreen)
+    if (editorScreen.repairedSnips > 0) {
+      showToast(repairedSnipsMessage(editorScreen.repairedSnips))
+    }
   }
 
   async function handleGoHome(): Promise<void> {
