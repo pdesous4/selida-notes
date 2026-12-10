@@ -1,5 +1,6 @@
 // Rules for images stored in a course's assets folder and embedded in the
-// notes - snips from a slide, and images pasted or dropped into the notes.
+// notes - snips from a slide (including "Full slide", a snip of the whole
+// slide), and images pasted or dropped into the notes.
 // Pure functions with no DOM or Node imports, so both the renderer (which
 // prepares and names the file) and the main process (which refuses
 // anything else before writing it) use the same rules.

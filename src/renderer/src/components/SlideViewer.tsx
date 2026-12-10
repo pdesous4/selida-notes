@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Scissors, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ImagePlus, Scissors, X } from 'lucide-react'
 import { matchesBinding, type ResolvedKeybindings } from '../../../shared/keybindings'
+import { cropToPng } from '../lib/slide-image-png'
 
 export interface ViewerSlide {
   page: number
@@ -18,6 +19,10 @@ interface SlideViewerProps {
   width: number
   onNavigate: (page: number) => void
   onSnip: (png: Uint8Array) => void
+  // Puts the whole current slide into the notes. App.tsx loads the image
+  // itself (see slideImageToPng), so this also works while the panel is
+  // hidden and there's no rendered <img> to read from.
+  onAddFullSlide: () => void
 }
 
 interface DragRect {
@@ -52,39 +57,6 @@ function toNaturalRect(img: HTMLImageElement, box: DragRect): DragRect {
   }
 }
 
-function cropToPng(img: HTMLImageElement, natural: DragRect): Promise<Uint8Array> {
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(natural.width))
-  canvas.height = Math.max(1, Math.round(natural.height))
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Could not get a 2D canvas context to crop the snip')
-
-  context.drawImage(
-    img,
-    natural.left,
-    natural.top,
-    natural.width,
-    natural.height,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  )
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error('Failed to encode snip as PNG'))
-        return
-      }
-      blob
-        .arrayBuffer()
-        .then((buffer) => resolve(new Uint8Array(buffer)))
-        .catch(reject)
-    }, 'image/png')
-  })
-}
-
 export function SlideViewer({
   slides,
   currentPage,
@@ -92,7 +64,8 @@ export function SlideViewer({
   hidden,
   width,
   onNavigate,
-  onSnip
+  onSnip,
+  onAddFullSlide
 }: SlideViewerProps): React.JSX.Element | null {
   const index = slides.findIndex((slide) => slide.page === currentPage)
   const current = slides[index] ?? slides[0]
@@ -119,12 +92,17 @@ export function SlideViewer({
         // crop mode silently active until the panel is shown again.
         event.preventDefault()
         setSnipMode((value) => !value)
+      } else if (matchesBinding(event, keybindings.addFullSlide) && slides.length > 0) {
+        // Not guarded on hidden, unlike snip: there's nothing to drag, so
+        // adding the slide you're on works with the panel hidden too.
+        event.preventDefault()
+        onAddFullSlide()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [index, slides, keybindings, onNavigate, hidden])
+  }, [index, slides, keybindings, onNavigate, onAddFullSlide, hidden])
 
   // Decode the slides either side of this one ahead of time, so Next/Prev
   // shows them at once. In continuous mode nothing else has loaded them
@@ -248,6 +226,15 @@ export function SlideViewer({
             <Scissors size={16} aria-hidden="true" />
           )}
           {snipMode ? 'Cancel snip' : 'Snip'}
+        </button>
+        <button
+          className="slide-viewer-full-slide-button"
+          onClick={onAddFullSlide}
+          aria-label="Add full slide"
+          title={`Add the whole slide to your notes (${keybindings.addFullSlide})`}
+        >
+          <ImagePlus size={16} aria-hidden="true" />
+          Full slide
         </button>
       </div>
     </div>

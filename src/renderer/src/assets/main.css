@@ -293,8 +293,22 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
   gap: 10px;
   padding: 10px 12px 14px;
+}
+
+/* Secondary to Snip: puts the whole current slide into the notes. */
+.slide-viewer-full-slide-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--color-background-soft);
+  border: 1px solid var(--color-background-mute);
 }
 
 /* Prev / position / Next as one pill. */
