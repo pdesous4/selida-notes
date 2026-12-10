@@ -6,6 +6,7 @@ export { parseNotesDocument } from './parse'
 export { searchSlides, type SlideMatch } from './search'
 export { exportDeckToMarkdown, exportCourseToMarkdown } from './export-markdown'
 export { markdownImageDestination } from './image-destination'
+export { repairBrokenSnips, type SnipRepairResult } from './repair-snips'
 export {
   planDeckUpdate,
   appendUnmatchedNotesSlide,

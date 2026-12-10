@@ -11,6 +11,21 @@ export async function writeNotesFile(notesPath: string, markdown: string): Promi
   await writeFileAtomic(notesPath, Buffer.from(markdown, 'utf-8'))
 }
 
+// The image file names in a course's assets folder (no folders, nothing but
+// images), or none if it has no assets folder yet. Used to repair snip lines
+// an old save bug broke (notes-format/repair-snips.ts).
+export async function listNoteImages(coursePath: string): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(join(coursePath, 'assets'), { withFileTypes: true })
+    return entries
+      .filter((entry) => entry.isFile() && isSafeNoteImageFileName(entry.name))
+      .map((entry) => entry.name)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
+
 // Saves an image embedded in the notes - a snip, or an image pasted or
 // dropped into the notes - into the course's assets folder. Returns the
 // path relative to coursePath (e.g. "assets/foo.png"), which is what gets
