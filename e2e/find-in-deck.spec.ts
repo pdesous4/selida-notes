@@ -94,10 +94,13 @@ test('Ctrl+F finds text in the open deck, steps through matches, and follows wit
   // Escape closes it, clears the highlights, and puts you back in the notes
   // at the match - typing adds text there rather than replacing the match.
   // (Clicking into the notes above moved the cursor, so step to slide 4's
-  // match explicitly.)
-  for (let i = 0; i < 3 && (await status.textContent()) !== '2 of 3'; i++) {
-    await input.press('Enter')
-  }
+  // match explicitly. The click doesn't change which match is current, so
+  // the status can already say "2 of 3" with the cursor somewhere else -
+  // always step at least once: from match N, it takes (2 - N) mod 3 steps
+  // to reach match 2, or a full lap of 3 when that's 0.)
+  const startAt = Number((await status.textContent())?.split(' ')[0])
+  const steps = (2 - startAt + 3) % 3 || 3
+  for (let i = 0; i < steps; i++) await input.press('Enter')
   await expect(status).toHaveText('2 of 3')
   await input.press('Escape')
   await expect(window.locator('.find-bar')).toHaveCount(0)
